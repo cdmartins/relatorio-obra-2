@@ -220,25 +220,29 @@ Na tela inicial, **"Escolher fotos do celular"** abre o seletor do sistema. A te
 
 Componente Android complementar (Alternativa 3): tela nativa "Fotos do WhatsApp de hoje", lida do MediaStore e entregue à PWA. Só será planejado em detalhe se necessário.
 
-### C.4 Seleções por cabeçalho (regra definida em 07/12/2026)
+### C.4 Seleções por mensagem (regra atualizada em 07/12/2026)
 
-Para cada relatório, o pai escreve no grupo exclusivo uma mensagem de cabeçalho e, logo depois, encaminha as fotos:
+No grupo exclusivo, o padrão é **mensagem / grupo de fotos / mensagem / grupo de fotos**:
 
 ```
-RDO/RAD - Pintor 1
+RDO/RAD PINTOR 1          ← mensagem (abre o relatório)
 Segunda-feira
 07/12/26
+[foto] [foto] [foto]      ← fotos desse relatório
+Mecânico 2                ← nova mensagem (abre outro relatório)
+[foto] [foto]
 ```
 
-- Uma mensagem é **cabeçalho** quando tem uma data no formato dd/mm/aa ou dd/mm/aaaa. O dia da semana é opcional, e o texto que sobra vira o **título**.
-- O título escrito é comparado com a lista fixa ignorando maiúsculas, acentos, hífens e barras: "RDO/RAD - Pintor 1" vira **RDO/RAD PINTOR 1**, e "rdo/rad mecanico 2" vira **RDO/RAD MECÂNICO 2**. Sem correspondência, fica como foi escrito.
-- As fotos enviadas **depois** do cabeçalho, **no mesmo dia do envio dele**, formam uma **seleção**, até o próximo cabeçalho. Mensagens de texto comuns no meio não interrompem a seleção.
-- O cabeçalho também vale se for escrito como **legenda** da primeira foto.
-- Fotos sem cabeçalho antes (ou enviadas em outro dia) vão para a seleção "Fotos sem título e data".
-- Ao escolher uma seleção, o app preenche o título e a data do cabeçalho. O dia da semana é sempre calculado pela data; se o dia escrito não bater, o app avisa no cartão.
-- A tela "Escolha o relatório" lista as seleções da mais nova para a mais antiga e marca "PDF já gerado ✓" nas que já viraram PDF neste aparelho. Depois de gerar, o botão "Escolher outro relatório" volta para a lista.
-- **Máximo de 18 fotos por relatório.** Seleção com mais de 18 fotos mostra o aviso "toque para escolher 18" e **não entra no "Gerar todos"** até o usuário abrir o cartão e escolher as 18. As escolhidas ficam guardadas na seleção.
-- Depois de gerar, há três saídas: **Enviar pelo WhatsApp**, **Salvar PDF no celular** e **Imprimir** (impressão do Android, que também permite salvar em PDF). Em lote: **Enviar todos**, **Salvar todos** e **Imprimir todos** (uma página A4 por relatório).
+- **Toda mensagem de texto abre um relatório.** As fotos que vêm depois dela, até a próxima mensagem, entram nele. A mensagem não precisa ter formato fixo.
+- **Legendas de fotos são ignoradas**: não abrem relatório e não mudam o título.
+- São ignorados também: mensagens apagadas, avisos do sistema ("Você criou este grupo"), vídeos, áudios e figurinhas.
+- **Título:** o texto da mensagem, sem a data e sem o dia da semana. É comparado com a lista fixa ignorando maiúsculas, acentos, hífens, barras e o "RDO/RAD" do começo: "Pintor 1", "RDO/RAD - Pintor 1" e "rdo/rad pintor 1" viram **RDO/RAD PINTOR 1**. Sem correspondência, fica como foi escrito.
+- **Data:** se a mensagem tiver uma data (dd/mm/aa ou dd/mm/aaaa), vale ela. Senão, vale o dia em que a mensagem foi enviada. O dia da semana é sempre calculado pela data; se o dia escrito não bater, o cartão avisa.
+- Mensagem sem nenhuma foto depois dela não vira relatório. Fotos antes da primeira mensagem vão para o cartão "Fotos sem mensagem antes".
+- Como qualquer mensagem separa os grupos, o grupo exclusivo deve ter só as mensagens de título e as fotos.
+- A tela "Escolha o relatório" lista os relatórios do mais novo para o mais antigo e marca "PDF já gerado ✓". Depois de gerar, "Escolher outro relatório" volta para a lista; na tela do relatório há "← Voltar aos relatórios".
+- **Máximo de 18 fotos por relatório.** Com mais de 18, o cartão mostra "toque para escolher 18" e o relatório **não entra no "Gerar todos"** até o usuário escolher as 18, que ficam guardadas.
+- Depois de gerar: **Enviar pelo WhatsApp**, **Salvar PDF no celular** e **Imprimir**. Em lote: **Enviar todos**, **Salvar todos** e **Imprimir todos** (uma página A4 por relatório).
 
 ---
 
@@ -276,7 +280,7 @@ Permitir que o pai gere o relatório fotográfico A4 **sem sair do fluxo do What
 | RF14 | Tela de ajuda ilustrada: "Como exportar o grupo de relatórios" | Importante |
 | RF15 | Ignorar vídeos, áudios, figurinhas e documentos da exportação, informando a quantidade ignorada | Importante |
 | RF16 | Modo "Detalhes técnicos", oculto, para diagnosticar formatos de exportação | Desejável |
-| RF17 | Separar a conversa em seleções pelo cabeçalho (título, dia, data) e preencher título e data ao escolher uma seleção (seção C.4) | Essencial (implementado) |
+| RF17 | Separar a conversa em relatórios por mensagem (mensagem / grupo de fotos), ignorando legendas, e preencher título e data ao escolher (seção C.4) | Essencial (implementado) |
 | RF18 | Botão "Gerar todos os PDFs": um PDF por seleção com cabeçalho, com "Enviar todos pelo WhatsApp", "Salvar todos no celular" e "Imprimir todos". Seleção com mais de 18 fotos fica de fora até o usuário escolher as 18 | Importante (implementado) |
 | RF19 | Botão "Imprimir" depois de gerar o PDF (e "Imprimir todos"), pela impressão do Android, com a folha A4 igual à do PDF (uma página por relatório) | Importante (implementado) |
 | RF20 | Na tela do relatório, link "← Voltar aos relatórios" quando a conversa tem seleções | Importante (implementado) |
@@ -306,7 +310,7 @@ Permitir que o pai gere o relatório fotográfico A4 **sem sair do fluxo do What
 - **RN06:** "lote novo" é o enviado depois do último anexo usado num PDF gerado neste aparelho.
 - **RN07:** fotos duplicadas (mesmo conteúdo) entram uma única vez.
 - **RN08:** o PDF gerado é descartado se título, data ou fotos mudarem antes de enviar.
-- **RN09:** uma seleção é o conjunto de fotos enviadas depois de um cabeçalho, no mesmo dia do envio dele, até o próximo cabeçalho (seção C.4).
+- **RN09:** um relatório é o conjunto de fotos enviadas depois de uma mensagem de texto, até a próxima mensagem. Legendas são ignoradas (seção C.4).
 
 ### D.6 Fluxos principais
 
