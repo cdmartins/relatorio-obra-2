@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório de Obra 2.0</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f5b800">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: direto, prático, letras grandes para quem não é de tecnologia
+   IDEA: a prancheta da obra com a folha A4 presa nela
+   PICTURE: a própria folha A4 em prévia, montando as fotos ao vivo
+   COLOUR and TYPE: branco, grafite, amarelo de segurança; Archivo
+   LAYOUT: uma tela por vez (início → fotos → relatório), botões grandes */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ec,#16171a);--card:light-dark(#fff,#212328);--ink:light-dark(#1d1f23,#eeeae0);--mute:light-dark(#5d6066,#a6a29a);--line:light-dark(#d9d5ca,#3a3c42);--acc:#f5b800;--accInk:#1d1f23;--ok:light-dark(#11743c,#4fd18a);--err:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--acc);color:var(--accInk);padding:18px max(5vw,16px)}
+header h1{margin:0;font-size:clamp(26px,5vw,36px);line-height:1.05;font-weight:800}
+header h1 small{font-size:.5em;font-weight:800;background:var(--accInk);color:var(--acc);border-radius:6px;padding:2px 7px;vertical-align:middle;margin-left:6px}
+header p{margin:4px 0 0;font-size:16px}
+.inst{background:var(--ink);color:var(--bg);padding:14px max(5vw,16px);display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.inst p{margin:0;font-size:17px;font-weight:600;flex:1 1 220px}
+.inst .btn{background:var(--acc);color:var(--accInk);border-color:var(--acc);min-width:150px}
+.tela{max-width:640px;margin:0 auto;padding:22px max(4vw,14px) 120px}
+.tela h2{font-size:clamp(26px,5vw,32px);line-height:1.1;margin:0 0 6px}
+.tela .sub{margin:0 0 20px;color:var(--mute);font-size:18px}
+.btn{min-height:56px;padding:12px 20px;border-radius:12px;border:2px solid var(--ink);background:var(--card);font-weight:800;font-size:19px;cursor:pointer}
+.btn.big{width:100%;background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.btn.go{width:100%;background:var(--ok);border-color:var(--ok);color:#fff;font-size:21px;min-height:64px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{min-height:44px;font-size:16px;padding:8px 14px}
+.link{background:none;border:0;padding:10px 0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:16px;min-height:44px}
+.msg{margin:10px 0 0;font-weight:600;min-height:1.5em}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.voltar{display:inline-flex;align-items:center;gap:6px;margin:-6px 0 10px;text-decoration:none;font-weight:600}
+</style>
+<header>
+  <h1>Relatório de Obra <small>2.0</small></h1>
+  <p>Fotos da obra em um PDF de uma folha A4.</p>
+</header>
+<div class="inst" id="inst" hidden>
+  <p id="instTxt">Instale o app no celular para abrir com um toque.</p>
+  <button class="btn" id="instBtn" type="button">Instalar</button>
+</div>
+
+<!-- ===================== TELA 1: INÍCIO ===================== -->
+<style>
+.opcoes{display:grid;gap:14px;margin-bottom:20px}
+.opcao{display:flex;gap:16px;align-items:flex-start;text-align:left;width:100%;padding:18px;border-radius:16px;border:3px solid var(--line);background:var(--card);cursor:pointer}
+.opcao[aria-checked=true]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.opcao .ic{flex:none;width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:var(--acc)}
+.opcao .ic svg{width:32px;height:32px}
+.opcao b{display:block;font-size:20px;line-height:1.2;margin-bottom:4px}
+.opcao span{color:var(--mute);font-size:16px;line-height:1.35;display:block}
+.opcao .marca{flex:none;margin-left:auto;width:28px;height:28px;border-radius:50%;border:3px solid var(--line);align-self:center}
+.opcao[aria-checked=true] .marca{border-color:var(--ink);background:radial-gradient(var(--ink) 45%,transparent 50%)}
+.ajuda{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:6px}
+.ajuda h3{margin:0 0 8px;font-size:19px}
+.ajuda ol{margin:0;padding-left:22px}.ajuda li{margin:6px 0}
+</style>
+<section class="tela" id="t-inicio">
+  <h2>Novo relatório</h2>
+  <p class="sub">Como deseja adicionar as fotografias?</p>
+  <div class="opcoes" role="radiogroup" aria-label="Origem das fotos">
+    <button class="opcao" type="button" role="radio" aria-checked="true" data-op="whats">
+      <span class="ic"><svg viewBox="0 0 32 32" fill="none" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 25l1.6-4.6A10 10 0 1 1 11.6 24z"/><path d="M12 15.5l3 3 5.5-6"/></svg></span>
+      <span><b>Importar fotos do WhatsApp</b><span>Localize as fotos encaminhadas recentemente para o grupo de relatórios.</span></span>
+      <span class="marca" aria-hidden="true"></span>
+    </button>
+    <button class="opcao" type="button" role="radio" aria-checked="false" data-op="outras">
+      <span class="ic"><svg viewBox="0 0 32 32" fill="none" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="22" height="18" rx="3"/><circle cx="12" cy="13" r="2.2"/><path d="M27 21l-6-6-11 10"/></svg></span>
+      <span><b>Escolher outras fotos</b><span>Importar imagens de outros locais do celular.</span></span>
+      <span class="marca" aria-hidden="true"></span>
+    </button>
+  </div>
+  <button class="btn go" id="continuar" type="button">Continuar</button>
+  <button class="link" id="ajudaBtn" type="button" aria-expanded="false">Como funciona o grupo de relatórios?</button>
+  <div class="ajuda" id="ajuda" hidden>
+    <h3>Grupo "Fotos para Relatório de Obra"</h3>
+    <ol>
+      <li>Crie no WhatsApp um grupo só seu com esse nome (ou use a conversa com você mesmo).</li>
+      <li>No grupo da obra, selecione as fotos importantes e toque em <b>Encaminhar</b>.</li>
+      <li>Escolha o grupo "Fotos para Relatório de Obra".</li>
+      <li>Abra este app, toque em <b>Importar fotos do WhatsApp</b> e marque esse lote.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== TELA 2: INSTRUÇÕES DO WHATSAPP ===================== -->
+<style>
+.passos{list-style:none;margin:0 0 22px;padding:0;counter-reset:p}
+.passos li{counter-increment:p;display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;font-size:18px}
+.passos li::before{content:counter(p);flex:none;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800}
+</style>
+<section class="tela" id="t-whats" hidden>
+  <button class="link voltar" type="button" data-volta>← Voltar</button>
+  <h2>Importar fotos do WhatsApp</h2>
+  <p class="sub">Na próxima tela, o celular mostra as suas fotos.</p>
+  <ol class="passos">
+    <li><span>Toque em <b>Álbuns</b> e abra <b>WhatsApp Images</b>.</span></li>
+    <li><span>As fotos mais novas ficam no começo. Marque as do lote que você encaminhou.</span></li>
+    <li><span>Toque em <b>Concluído</b> (ou <b>Selecionar</b>).</span></li>
+  </ol>
+  <button class="btn big" id="abrirWhats" type="button">Abrir fotos do WhatsApp</button>
+  <p class="msg" id="whatsMsg"></p>
+</section>
+
+<!-- ===================== TELA 3: REVISAR LOTES ===================== -->
+<style>
+.lote{margin-bottom:22px}
+.loteHd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid var(--line)}
+.loteHd b{font-size:19px}
+.loteHd .q{color:var(--mute);font-weight:600}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.cand{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:0;padding:0;background:var(--line);cursor:pointer}
+.cand img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .15s}
+.cand[aria-pressed=false] img{opacity:.35}
+.cand .ck{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:3px solid #fff;background:rgba(0,0,0,.35);display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px}
+.cand[aria-pressed=true] .ck{background:var(--ok);border-color:#fff}
+.cand .hr{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-size:13px;text-align:left}
+.barra{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.12)}
+.barra .in{max-width:640px;margin:0 auto}
+.barra .cnt{font-weight:700;margin-bottom:8px}
+details.tec{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px}
+details.tec summary{cursor:pointer;font-weight:600;min-height:32px}
+details.tec table{width:100%;border-collapse:collapse;margin-top:8px}
+details.tec td,details.tec th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+details.tec td:last-child{white-space:nowrap}
+.scroll{overflow-x:auto}
+</style>
+<section class="tela" id="t-revisar" hidden style="padding-bottom:180px">
+  <button class="link voltar" type="button" data-volta>← Voltar</button>
+  <h2>Confira as fotos</h2>
+  <p class="sub" id="revInfo"></p>
+  <div id="lotes"></div>
+  <button class="btn" id="revMais" type="button" style="width:100%">Escolher mais fotos</button>
+  <details class="tec" id="tec">
+    <summary>Detalhes técnicos (para teste)</summary>
+    <p style="margin:6px 0 0">Data e hora que o celular informa para cada arquivo. Serve para saber se as fotos encaminhadas viram um lote novo.</p>
+    <div class="scroll"><table><thead><tr><th>Arquivo</th><th>Tamanho</th><th>Data do arquivo</th></tr></thead><tbody id="tecBody"></tbody></table></div>
+  </details>
+  <div class="barra"><div class="in">
+    <div class="cnt" id="revCount" role="status"></div>
+    <button class="btn go" id="revOk" type="button">Continuar</button>
+  </div></div>
+</section>
+
+<!-- ===================== TELA 4: RELATÓRIO ===================== -->
+<style>
+#t-relatorio{max-width:1180px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.step h3{margin:0 0 12px;font-size:20px;display:flex;align-items:center;gap:10px}
+.n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:17px}
+select,input[type=date],input[type=text]{width:100%;min-height:56px;font-size:19px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.wd{font-size:19px;font-weight:600;margin-top:8px}
+#mgr{margin-top:10px;border-top:1px dashed var(--line);padding-top:12px}
+#mgr ul{list-style:none;margin:0 0 10px;padding:0}
+#mgr li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.count{font-size:18px;font-weight:600;margin:0 0 10px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-bottom:12px}
+.th{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--line)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th button{position:absolute;top:4px;right:4px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.side{position:sticky;top:16px}
+@media(max-width:860px){.side{position:static}}
+.board{background:light-dark(#8a6a43,#4a3a28);border-radius:16px;padding:18px 16px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.sheet{position:relative;width:100%;aspect-ratio:595.28/841.89;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);overflow:hidden;container-type:inline-size}
+.sheet .tt{position:absolute;left:0;right:0;text-align:center;font-family:Helvetica,Arial,sans-serif;font-weight:700;color:#000;white-space:nowrap}
+.sheet img{position:absolute;display:block}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:#8a8a8a;font-size:16px;text-align:center;padding:20px}
+.cap{color:#f3eadc;font-size:15px;margin:10px 2px 0}
+.gen{margin-top:16px}
+</style>
+<section class="tela" id="t-relatorio" hidden>
+  <button class="link voltar" type="button" id="novoRel">← Começar novo relatório</button>
+  <div class="cols">
+  <div>
+    <div class="step">
+      <h3><span class="n">1</span>Título</h3>
+      <select id="titulo" aria-label="Título do relatório"></select>
+      <button class="link" id="mgrBtn" type="button" aria-expanded="false">Editar lista de títulos</button>
+      <div id="mgr" hidden>
+        <ul id="mgrList"></ul>
+        <div class="row">
+          <input type="text" id="novoTit" placeholder="Novo título" aria-label="Novo título" style="flex:1 1 200px">
+          <button class="btn sm" id="addTit" type="button">Adicionar</button>
+        </div>
+        <p class="msg" id="mgrMsg"></p>
+      </div>
+    </div>
+    <div class="step">
+      <h3><span class="n">2</span>Data</h3>
+      <input type="date" id="data" aria-label="Data do relatório">
+      <div class="wd" id="dia"></div>
+    </div>
+    <div class="step">
+      <h3><span class="n">3</span>Fotos</h3>
+      <div class="count" id="count"></div>
+      <div class="thumbs" id="thumbs"></div>
+      <button class="btn big" id="maisFotos" type="button">Adicionar mais fotos</button>
+      <p class="msg" id="fotoMsg"></p>
+    </div>
+  </div>
+  <aside class="side">
+    <div class="board">
+      <div class="sheet" id="sheet" aria-label="Prévia da folha A4"><div class="empty" id="empty">As fotos aparecem aqui.</div></div>
+      <p class="cap">Prévia da folha A4</p>
+    </div>
+    <div class="gen">
+      <button class="btn go" id="gerar" type="button" disabled>Gerar PDF</button>
+      <div id="pronto" hidden>
+        <p class="msg ok" id="nomePdf"></p>
+        <button class="btn go" id="enviar" type="button" hidden>Enviar pelo WhatsApp</button>
+        <button class="btn" id="baixar" type="button" style="width:100%;margin-top:10px">Salvar PDF no celular</button>
+      </div>
+      <p class="msg" id="genMsg" role="status"></p>
+    </div>
+  </aside>
+  </div>
+</section>
+
+<input type="file" id="files" accept="image/*" multiple hidden>
+
+<script src="jspdf.umd.min.js"></script>
+<script>
+{
+const MAX = 18;
+const DIAS = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+const PADRAO = ['RDO/RAD MECÂNICO','RDO/RAD'];
+const PW = 595.28, PH = 841.89, MARG = 18, GAP = 4, TOPO = 44, TFONT = 14;
+const LOTE_MIN = 10;               // fotos com mais de 10 min de diferença viram outro lote
+const CAIXA_FOTOS = 'relatorio2-fotos';
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('r2_' + k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('r2_' + k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- Navegação entre telas (o botão Voltar do Android também funciona) ---------- */
+const TELAS = ['t-inicio','t-whats','t-revisar','t-relatorio'];
+function mostrar(id, empilhar = true){
+  TELAS.forEach(t => $(t).hidden = t !== id);
+  window.scrollTo(0, 0);
+  if(empilhar) history.pushState({tela: id}, '');
+}
+window.addEventListener('popstate', e => {
+  const t = e.state && e.state.tela;
+  mostrar(TELAS.includes(t) ? t : (fotos.length ? 't-relatorio' : 't-inicio'), false);
+});
+document.querySelectorAll('[data-volta]').forEach(b => b.onclick = () => history.back());
+history.replaceState({tela: 't-inicio'}, '');
+
+/* ---------- Tela 1: escolha da origem ---------- */
+let origem = store.get('origem', 'whats');
+function marcarOrigem(){ document.querySelectorAll('.opcao').forEach(o => o.setAttribute('aria-checked', String(o.dataset.op === origem))); }
+document.querySelectorAll('.opcao').forEach(o => o.onclick = () => { origem = o.dataset.op; store.set('origem', origem); marcarOrigem(); });
+document.querySelector('.opcoes').addEventListener('keydown', e => {
+  if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key)) return;
+  e.preventDefault(); origem = origem === 'whats' ? 'outras' : 'whats'; store.set('origem', origem); marcarOrigem();
+  document.querySelector('.opcao[data-op="' + origem + '"]').focus();
+});
+$('ajudaBtn').onclick = () => { const a = $('ajuda'); a.hidden = !a.hidden; $('ajudaBtn').setAttribute('aria-expanded', String(!a.hidden)); };
+$('continuar').onclick = () => {
+  if(origem === 'whats') mostrar('t-whats');
+  else abrirSeletor('outras');
+};
+
+/* ---------- Seletor de fotos do celular ---------- */
+let modoSeletor = 'outras';
+function abrirSeletor(modo){ modoSeletor = modo; $('files').value = ''; $('files').click(); }
+$('abrirWhats').onclick = () => abrirSeletor('whats');
+$('maisFotos').onclick = () => abrirSeletor('mais');
+$('revMais').onclick = () => abrirSeletor('revisar');
+$('files').onchange = async e => {
+  const lista = [...e.target.files]; e.target.value = '';
+  if(!lista.length) return;
+  await receber(lista, modoSeletor);
+};
+
+/* ---------- Leitura das fotos ---------- */
+let seq = 0;
+function medir(file){
+  return new Promise(res => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => res({id: ++seq, url, w: img.naturalWidth, h: img.naturalHeight, file, img, t: file.lastModified || Date.now(), marcada: false});
+    img.onerror = () => { URL.revokeObjectURL(url); res(null); };
+    img.src = url;
+  });
+}
+const ehImagem = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name);
+
+// Fotos novas: do WhatsApp sempre passam pela revisão; das outras origens só se passar de 18.
+let candidatas = [];   // fotos aguardando revisão
+async function receber(lista, modo){
+  const imgs = lista.filter(ehImagem);
+  const novas = (await Promise.all(imgs.map(medir))).filter(Boolean);
+  const falhas = lista.length - novas.length;
+  if(modo === 'revisar'){
+    candidatas = candidatas.concat(novas.filter(n => !candidatas.some(c => c.file.name === n.file.name && c.file.size === n.file.size)));
+    preMarcar(false); renderRevisao(falhas); return;
+  }
+  if(modo === 'whats' || fotos.length + novas.length > MAX){
+    candidatas = novas; preMarcar(true); renderRevisao(falhas); mostrar('t-revisar'); return;
+  }
+  fotos = fotos.concat(novas);
+  if(falhas) aviso($('fotoMsg'), falhas + ' arquivo(s) não puderam ser abertos.');
+  renderFotos(); desenhar();
+  if($('t-relatorio').hidden) mostrar('t-relatorio');
+}
+function aviso(el, txt, ok){ el.className = 'msg ' + (ok ? 'ok' : 'err'); el.textContent = txt; }
+
+/* ---------- Lotes por horário ---------- */
+function horaLegivel(t){
+  const d = new Date(t), hoje = new Date(), ontem = new Date(); ontem.setDate(hoje.getDate() - 1);
+  const hm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  const mesmo = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if(mesmo(d, hoje)) return 'Hoje, ' + hm;
+  if(mesmo(d, ontem)) return 'Ontem, ' + hm;
+  return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + ', ' + hm;
+}
+// Se todas as datas caem no exato momento em que foram escolhidas, o celular não informou a data real.
+function datasConfiaveis(lista){
+  if(lista.length < 2) return true;
+  const ts = lista.map(c => c.t), max = Math.max(...ts), min = Math.min(...ts);
+  return !(max - min < 3000 && Date.now() - max < 5 * 60000);
+}
+function agrupar(lista){
+  const ord = lista.slice().sort((a, b) => b.t - a.t);
+  if(!datasConfiaveis(ord)) return [{rotulo: 'Fotos escolhidas', itens: ord}];
+  const lotes = [];
+  ord.forEach(c => {
+    const ult = lotes[lotes.length - 1];
+    if(ult && ult.ultimoT - c.t <= LOTE_MIN * 60000){ ult.itens.push(c); ult.ultimoT = c.t; }
+    else lotes.push({itens: [c], primeiroT: c.t, ultimoT: c.t});
+  });
+  lotes.forEach(l => l.rotulo = horaLegivel(l.primeiroT));
+  return lotes;
+}
+// Marca de início: o lote mais recente (até 18). Se só houver um lote, marca tudo que couber.
+function preMarcar(novo){
+  if(!novo) return;
+  candidatas.forEach(c => c.marcada = false);
+  const vagas = MAX - fotos.length;
+  const lotes = agrupar(candidatas);
+  let alvo = lotes[0] ? lotes[0].itens : [];
+  if(lotes.length === 1) alvo = lotes[0].itens;
+  alvo.slice(0, Math.max(0, vagas)).forEach(c => c.marcada = true);
+}
+function marcadas(){ return candidatas.filter(c => c.marcada); }
+function renderRevisao(falhas){
+  const vagas = MAX - fotos.length, lotes = agrupar(candidatas), box = $('lotes');
+  box.innerHTML = '';
+  $('revInfo').textContent = lotes.length > 1
+    ? 'Separamos as fotos por horário. Toque nas fotos para marcar ou desmarcar.'
+    : 'Toque nas fotos para marcar ou desmarcar.';
+  lotes.forEach(l => {
+    const sec = document.createElement('div'); sec.className = 'lote';
+    const hd = document.createElement('div'); hd.className = 'loteHd';
+    const tt = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = l.rotulo;
+    const q = document.createElement('span'); q.className = 'q'; q.textContent = ' · ' + l.itens.length + (l.itens.length === 1 ? ' foto' : ' fotos');
+    tt.append(b, q);
+    const alguma = l.itens.some(c => c.marcada);
+    const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn sm';
+    bt.textContent = alguma ? 'Desmarcar todas' : 'Marcar todas';
+    bt.onclick = () => {
+      let limite = false;
+      if(alguma){ l.itens.forEach(c => c.marcada = false); }
+      else{
+        let livres = vagas - marcadas().length;
+        l.itens.forEach(c => { if(livres > 0){ c.marcada = true; livres--; } });
+        limite = l.itens.some(c => !c.marcada);
+      }
+      renderRevisao();
+      if(limite) aviso($('revCount'), 'Chegou ao máximo de ' + MAX + ' fotos. Algumas deste lote ficaram de fora.');
+    };
+    hd.append(tt, bt);
+    const g = document.createElement('div'); g.className = 'grade';
+    l.itens.forEach(c => {
+      const el = document.createElement('button'); el.type = 'button'; el.className = 'cand';
+      el.setAttribute('aria-pressed', String(c.marcada));
+      el.setAttribute('aria-label', 'Foto de ' + horaLegivel(c.t) + (c.marcada ? ', marcada' : ', desmarcada'));
+      const im = document.createElement('img'); im.src = c.url; im.alt = '';
+      const ck = document.createElement('span'); ck.className = 'ck'; ck.textContent = c.marcada ? '✓' : '';
+      const hr = document.createElement('span'); hr.className = 'hr'; hr.textContent = horaLegivel(c.t).split(', ').pop();
+      el.append(im, ck, hr);
+      el.onclick = () => {
+        if(!c.marcada && marcadas().length >= vagas){ aviso($('revCount'), 'Chegou ao máximo de ' + MAX + ' fotos. Desmarque alguma antes.'); return; }
+        c.marcada = !c.marcada; renderRevisao();
+      };
+      g.appendChild(el);
+    });
+    sec.append(hd, g); box.appendChild(sec);
+  });
+  const n = marcadas().length;
+  const cnt = $('revCount'); cnt.className = 'cnt';
+  cnt.textContent = n + ' foto' + (n === 1 ? '' : 's') + ' marcada' + (n === 1 ? '' : 's') + (fotos.length ? ' (+ ' + fotos.length + ' já no relatório)' : '') + ' · máximo ' + MAX;
+  if(falhas) cnt.textContent += ' · ' + falhas + ' arquivo(s) não abriram';
+  $('revOk').disabled = n === 0;
+  $('revOk').textContent = n ? 'Continuar com ' + n + (n === 1 ? ' foto' : ' fotos') : 'Marque pelo menos uma foto';
+  const tb = $('tecBody'); tb.innerHTML = '';
+  candidatas.slice().sort((a, b) => b.t - a.t).forEach(c => {
+    const tr = document.createElement('tr');
+    const d = new Date(c.t);
+    [c.file.name || '(sem nome)', Math.round(c.file.size / 1024) + ' KB', d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR')]
+      .forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+}
+$('revOk').onclick = () => {
+  const ok = marcadas().sort((a, b) => a.t - b.t);  // ordem em que as fotos chegaram
+  candidatas.filter(c => !c.marcada).forEach(c => URL.revokeObjectURL(c.url));
+  fotos = fotos.concat(ok); candidatas = [];
+  $('fotoMsg').textContent = '';
+  renderFotos(); desenhar();
+  history.replaceState({tela: 't-relatorio'}, ''); mostrar('t-relatorio', false);
+};
+
+/* ---------- Títulos ---------- */
+let titulos = store.get('titulos', PADRAO);
+if(!Array.isArray(titulos) || !titulos.length) titulos = PADRAO.slice();
+function renderTitulos(){
+  const sel = $('titulo'), atual = sel.value || store.get('ultimoTitulo', titulos[0]);
+  sel.innerHTML = '';
+  titulos.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; sel.appendChild(o); });
+  sel.value = titulos.includes(atual) ? atual : titulos[0];
+  const ul = $('mgrList'); ul.innerHTML = '';
+  titulos.forEach((t, i) => {
+    const li = document.createElement('li');
+    const s = document.createElement('span'); s.textContent = t;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.textContent = 'Remover';
+    b.disabled = titulos.length === 1;
+    b.onclick = () => { titulos.splice(i, 1); store.set('titulos', titulos); renderTitulos(); desenhar(); };
+    li.append(s, b); ul.appendChild(li);
+  });
+}
+$('mgrBtn').onclick = () => { const m = $('mgr'); m.hidden = !m.hidden; $('mgrBtn').setAttribute('aria-expanded', String(!m.hidden)); };
+function addTitulo(){
+  const v = $('novoTit').value.trim().replace(/\s+/g, ' '), msg = $('mgrMsg');
+  if(!v) return aviso(msg, 'Digite o título antes de adicionar.');
+  if(titulos.some(t => t.toLowerCase() === v.toLowerCase())) return aviso(msg, 'Esse título já está na lista.');
+  titulos.push(v); store.set('titulos', titulos); $('novoTit').value = '';
+  renderTitulos(); $('titulo').value = v; store.set('ultimoTitulo', v);
+  aviso(msg, 'Título adicionado.', true); desenhar();
+}
+$('addTit').onclick = addTitulo;
+$('novoTit').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addTitulo(); } });
+$('titulo').onchange = () => { store.set('ultimoTitulo', $('titulo').value); desenhar(); };
+
+/* ---------- Data ---------- */
+function hojeISO(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function lerData(){ const v = $('data').value || hojeISO(); const [y,m,d] = v.split('-').map(Number); return new Date(y, m-1, d); }
+function dataCurta(dt){ return String(dt.getDate()).padStart(2,'0') + '/' + String(dt.getMonth()+1).padStart(2,'0') + '/' + String(dt.getFullYear()).slice(-2); }
+$('data').value = hojeISO();
+$('data').onchange = () => { if(!$('data').value) $('data').value = hojeISO(); atualizarDia(); desenhar(); };
+function atualizarDia(){ $('dia').textContent = DIAS[lerData().getDay()]; }
+function textoTitulo(){ const dt = lerData(); return $('titulo').value + ' - ' + dataCurta(dt) + ' - ' + DIAS[dt.getDay()]; }
+
+/* ---------- Layout: fileiras justificadas, todas as fotos do maior tamanho possível ---------- */
+function montarLayout(ratios, W, H, gap){
+  const n = ratios.length; if(!n) return [];
+  const pre = [0]; ratios.forEach((r, i) => pre.push(pre[i] + r));
+  let best = -Infinity, bestMask = 0, bestSc = 1;
+  const total = 1 << (n - 1);
+  for(let mask = 0; mask < total; mask++){
+    let start = 0, sumH = 0, score = 0, rows = 0;
+    for(let i = 0; i < n; i++){
+      if(i === n - 1 || (mask >> i) & 1){
+        const k = i - start + 1, avail = W - gap*(k-1), h = avail / (pre[i+1] - pre[start]);
+        if(avail <= 0){ score = -Infinity; break; }
+        sumH += h; score += k * Math.log(h); rows++; start = i + 1;
+      }
+    }
+    if(score === -Infinity) continue;
+    const sc = Math.min(1, (H - gap*(rows-1)) / sumH);
+    if(sc <= 0) continue;
+    score += n * Math.log(sc);
+    if(score > best + 1e-9){ best = score; bestMask = mask; bestSc = sc; }
+  }
+  const out = []; let start = 0, y = 0;
+  for(let i = 0; i < n; i++){
+    if(i === n - 1 || (bestMask >> i) & 1){
+      const k = i - start + 1, avail = W - gap*(k-1);
+      const h = avail / (pre[i+1] - pre[start]) * bestSc;
+      const rowW = (avail * bestSc) + gap*(k-1);
+      let x = (W - rowW) / 2;
+      for(let j = start; j <= i; j++){ const w = ratios[j] * h; out.push({x, y, w, h}); x += w + gap; }
+      y += h + gap; start = i + 1;
+    }
+  }
+  return out;
+}
+
+/* ---------- Fotos do relatório ---------- */
+let fotos = [];
+function remover(id){
+  const f = fotos.find(x => x.id === id); if(f) URL.revokeObjectURL(f.url);
+  fotos = fotos.filter(x => x.id !== id); $('fotoMsg').textContent = ''; renderFotos(); desenhar();
+}
+function renderFotos(){
+  const box = $('thumbs'); box.innerHTML = '';
+  fotos.forEach((f, i) => {
+    const d = document.createElement('div'); d.className = 'th';
+    const im = document.createElement('img'); im.src = f.url; im.alt = 'Foto ' + (i+1);
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '×'; b.setAttribute('aria-label', 'Remover foto ' + (i+1));
+    b.onclick = () => remover(f.id);
+    d.append(im, b); box.appendChild(d);
+  });
+  $('count').textContent = fotos.length ? fotos.length + ' de ' + MAX + ' fotos' : 'Nenhuma foto ainda (máximo ' + MAX + ')';
+  $('maisFotos').disabled = fotos.length >= MAX;
+  $('maisFotos').textContent = fotos.length >= MAX ? 'Limite de 18 fotos atingido' : (fotos.length ? 'Adicionar mais fotos' : 'Escolher fotos');
+  $('gerar').disabled = !fotos.length;
+  $('genMsg').textContent = '';
+}
+$('novoRel').onclick = () => {
+  fotos.forEach(f => URL.revokeObjectURL(f.url)); fotos = []; candidatas = [];
+  $('data').value = hojeISO(); atualizarDia(); renderFotos(); desenhar();
+  history.replaceState({tela: 't-inicio'}, ''); mostrar('t-inicio', false);
+};
+
+/* ---------- Prévia ---------- */
+function caixas(){
+  const W = PW - 2*MARG, H = PH - TOPO - MARG;
+  return montarLayout(fotos.map(f => f.w / f.h), W, H, GAP).map(b => ({x: b.x + MARG, y: b.y + TOPO, w: b.w, h: b.h}));
+}
+function desenhar(){
+  descartarPDF();
+  const sh = $('sheet');
+  sh.querySelectorAll('img,.tt').forEach(n => n.remove());
+  $('empty').hidden = fotos.length > 0;
+  const k = 100 / PW;
+  const tt = document.createElement('div'); tt.className = 'tt';
+  tt.style.top = (TOPO - 14 - TFONT) * k + 'cqw'; tt.style.fontSize = TFONT * k + 'cqw';
+  tt.textContent = textoTitulo(); sh.appendChild(tt);
+  caixas().forEach((b, i) => {
+    const im = document.createElement('img'); im.src = fotos[i].url; im.alt = '';
+    Object.assign(im.style, {left: b.x*k + 'cqw', top: b.y*k + 'cqw', width: b.w*k + 'cqw', height: b.h*k + 'cqw'});
+    sh.appendChild(im);
+  });
+}
+
+/* ---------- PDF ---------- */
+function jpeg(f, wPt){
+  const alvo = Math.min(Math.max(f.w, f.h), Math.max(900, Math.round(wPt / 72 * 220 * Math.max(f.w, f.h) / f.w)));
+  const s = Math.min(1, alvo / Math.max(f.w, f.h));
+  const c = document.createElement('canvas'); c.width = Math.round(f.w * s); c.height = Math.round(f.h * s);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(f.img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+function nomeArquivo(){ return textoTitulo().replace(/[\/\\:*?"<>|]/g, '-') + '.pdf'; }
+function criarPDF(){
+  const doc = new window.jspdf.jsPDF({unit: 'pt', format: 'a4', orientation: 'portrait', compress: true});
+  doc.setProperties({title: textoTitulo()});
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(TFONT);
+  doc.text(textoTitulo(), PW/2, TOPO - 14, {align: 'center'});
+  caixas().forEach((b, i) => doc.addImage(jpeg(fotos[i], b.w), 'JPEG', b.x, b.y, b.w, b.h, 'f' + i, 'NONE'));
+  return doc.output('blob');
+}
+window.__criarPDF = criarPDF;
+let downloads = null;
+if(window.claude && typeof window.claude.use === 'function'){
+  window.claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
+}
+async function salvar(blob, nome){
+  if(downloads){ await downloads.save({filename: nome, data: blob}); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+let pdfAtual = null;
+function descartarPDF(){ pdfAtual = null; $('pronto').hidden = true; $('gerar').hidden = false; }
+function podeCompartilhar(file){
+  try{ return !!(navigator.canShare && navigator.share && navigator.canShare({files: [file]})); }catch(e){ return false; }
+}
+$('gerar').onclick = async () => {
+  const msg = $('genMsg'), btn = $('gerar');
+  if(!window.jspdf) return aviso(msg, 'Não carregou o gerador de PDF. Verifique a internet e recarregue a página.');
+  btn.disabled = true; btn.textContent = 'Gerando…'; msg.className = 'msg'; msg.textContent = '';
+  await new Promise(r => setTimeout(r, 30));
+  try{
+    const blob = criarPDF(), nome = nomeArquivo();
+    pdfAtual = {blob, nome, file: new File([blob], nome, {type: 'application/pdf'})};
+    $('nomePdf').textContent = 'PDF pronto: ' + nome;
+    $('enviar').hidden = !podeCompartilhar(pdfAtual.file);
+    $('pronto').hidden = false; btn.hidden = true;
+  }catch(err){ aviso(msg, 'Não foi possível gerar o PDF. Tente de novo.'); }
+  btn.disabled = !fotos.length; btn.textContent = 'Gerar PDF';
+};
+$('enviar').onclick = async () => {
+  if(!pdfAtual) return;
+  $('genMsg').textContent = '';
+  try{ await navigator.share({files: [pdfAtual.file], title: pdfAtual.nome}); }
+  catch(err){ if(!err || err.name !== 'AbortError') aviso($('genMsg'), 'Não deu para abrir o envio. Use "Salvar PDF no celular".'); }
+};
+$('baixar').onclick = async () => {
+  if(!pdfAtual) return;
+  try{ await salvar(pdfAtual.blob, pdfAtual.nome); aviso($('genMsg'), 'PDF salvo na pasta de downloads.', true); }
+  catch(err){ aviso($('genMsg'), err && err.code === 'declined' ? 'O salvamento foi cancelado.' : 'Não foi possível salvar o PDF. Tente de novo.'); }
+};
+
+/* ---------- Fotos que chegam pelo botão "Compartilhar" ---------- */
+async function carregarCompartilhadas(){
+  if(!new URLSearchParams(location.search).has('compartilhado')) return;
+  history.replaceState({tela: 't-inicio'}, '', location.pathname);
+  try{
+    const caixa = await caches.open(CAIXA_FOTOS);
+    const reqs = await caixa.keys();
+    const itens = await Promise.all(reqs.map(async r => {
+      const res = await caixa.match(r), b = await res.blob();
+      return {ordem: Number(res.headers.get('X-Ordem')) || 0,
+              file: new File([b], decodeURIComponent(res.headers.get('X-Nome') || 'foto.jpg'), {type: b.type || 'image/jpeg', lastModified: Number(res.headers.get('X-Data')) || Date.now()})};
+    }));
+    await caches.delete(CAIXA_FOTOS);
+    itens.sort((a, b) => a.ordem - b.ordem);
+    if(itens.length) await receber(itens.map(i => i.file), 'compartilhado');
+  }catch(e){}
+}
+
+/* ---------- App instalável ---------- */
+const ehSite = location.hostname.endsWith('github.io') || location.hostname === 'localhost';
+if(ehSite && 'serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+const instalado = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+let pedidoInstalar = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); pedidoInstalar = e;
+  if(ehSite && !instalado){ $('instTxt').textContent = 'Instale o app no celular para abrir com um toque.'; $('instBtn').hidden = false; $('inst').hidden = false; }
+});
+window.addEventListener('appinstalled', () => { $('inst').hidden = true; pedidoInstalar = null; });
+$('instBtn').onclick = async () => {
+  if(!pedidoInstalar) return;
+  pedidoInstalar.prompt();
+  try{ const r = await pedidoInstalar.userChoice; if(r && r.outcome === 'accepted') $('inst').hidden = true; }catch(e){}
+  pedidoInstalar = null;
+};
+if(ehSite && !instalado && /iPhone|iPad|iPod/i.test(navigator.userAgent)){
+  $('instTxt').textContent = 'Para instalar no iPhone: toque em Compartilhar (quadrado com seta) e depois em "Adicionar à Tela de Início".';
+  $('instBtn').hidden = true; $('inst').hidden = false;
+}
+
+marcarOrigem(); renderTitulos(); atualizarDia(); renderFotos(); desenhar();
+carregarCompartilhadas();
+}
+</script>
+</body>
+</html>
