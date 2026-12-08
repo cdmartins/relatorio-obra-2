@@ -175,10 +175,23 @@ details.tec td:last-child{white-space:nowrap}
 .tag.ok{background:var(--ok);color:#fff}
 .tag.alerta{background:var(--acc);color:var(--accInk)}
 .tag.neutra{background:var(--line);color:var(--ink)}
+.todos{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:18px}
+.todosLista{list-style:none;margin:12px 0;padding:0}
+.todosLista li{padding:8px 0;border-bottom:1px solid var(--line);font-size:16px;overflow-wrap:anywhere}
+.todosLista li small{display:block;color:var(--mute);font-size:14px}
 </style>
 <section class="tela" id="t-selecoes" hidden>
   <h2>Escolha o relatório</h2>
   <p class="sub" id="selInfo"></p>
+  <div class="todos" id="todosBox" hidden>
+    <button class="btn go" id="gerarTodos" type="button">Gerar todos os PDFs</button>
+    <div id="todosPronto" hidden>
+      <ul class="todosLista" id="todosLista"></ul>
+      <button class="btn go" id="enviarTodos" type="button" hidden>Enviar todos pelo WhatsApp</button>
+      <button class="btn" id="baixarTodos" type="button" style="width:100%;margin-top:10px">Salvar todos no celular</button>
+    </div>
+    <p class="msg" id="todosMsg" role="status"></p>
+  </div>
   <div id="selLista"></div>
   <button class="link" id="selDetalhes" type="button">Ver detalhes técnicos</button>
 </section>
@@ -597,9 +610,9 @@ $('novoRel').onclick = () => {
 };
 
 /* ---------- Prévia ---------- */
-function caixas(){
+function caixas(lista = fotos){
   const W = PW - 2*MARG, H = PH - TOPO - MARG;
-  return montarLayout(fotos.map(f => f.w / f.h), W, H, GAP).map(b => ({x: b.x + MARG, y: b.y + TOPO, w: b.w, h: b.h}));
+  return montarLayout(lista.map(f => f.w / f.h), W, H, GAP).map(b => ({x: b.x + MARG, y: b.y + TOPO, w: b.w, h: b.h}));
 }
 function desenhar(){
   descartarPDF();
@@ -625,15 +638,17 @@ function jpeg(f, wPt){
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(f.img, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.85);
 }
-function nomeArquivo(){ return textoTitulo().replace(/[\/\\:*?"<>|]/g, '-') + '.pdf'; }
-function criarPDF(){
+const nomeDe = texto => texto.replace(/[\/\\:*?"<>|]/g, '-') + '.pdf';
+function nomeArquivo(){ return nomeDe(textoTitulo()); }
+function criarPDFCom(lista, texto){
   const doc = new window.jspdf.jsPDF({unit: 'pt', format: 'a4', orientation: 'portrait', compress: true});
-  doc.setProperties({title: textoTitulo()});
+  doc.setProperties({title: texto});
   doc.setFont('helvetica', 'bold'); doc.setFontSize(TFONT);
-  doc.text(textoTitulo(), PW/2, TOPO - 14, {align: 'center'});
-  caixas().forEach((b, i) => doc.addImage(jpeg(fotos[i], b.w), 'JPEG', b.x, b.y, b.w, b.h, 'f' + i, 'NONE'));
+  doc.text(texto, PW/2, TOPO - 14, {align: 'center'});
+  caixas(lista).forEach((b, i) => doc.addImage(jpeg(lista[i], b.w), 'JPEG', b.x, b.y, b.w, b.h, 'f' + i, 'NONE'));
   return doc.output('blob');
 }
+function criarPDF(){ return criarPDFCom(fotos, textoTitulo()); }
 window.__criarPDF = criarPDF;
 let downloads = null;
 if(window.claude && typeof window.claude.use === 'function'){
@@ -801,6 +816,8 @@ function limparSelecoes(){ selUrls.forEach(u => URL.revokeObjectURL(u)); selUrls
 function renderSelecoes(){
   const box = $('selLista'); box.innerHTML = '';
   const comCab = selecoes.filter(s => s.data).length;
+  $('todosBox').hidden = comCab < 2;
+  if(!todosGerando) $('gerarTodos').textContent = 'Gerar todos os PDFs (' + comCab + ')';
   $('selInfo').textContent = comCab
     ? 'Encontramos ' + comCab + (comCab === 1 ? ' relatório' : ' relatórios') + ' na conversa. Toque no que quer gerar.'
     : 'Não achamos a mensagem com título e data antes das fotos. Toque abaixo para escolher as fotos.';
@@ -842,6 +859,62 @@ async function abrirSelecao(s){
 }
 $('voltarSel').onclick = () => { renderSelecoes(); mostrar('t-selecoes'); };
 $('selDetalhes').onclick = () => mostrar('t-diag');
+
+/* ---------- Gerar todos os PDFs de uma vez ---------- */
+// Um PDF para cada seleção que tem cabeçalho (título e data). Com mais de 18 fotos, usa as 18 primeiras.
+let pdfsTodos = [], todosGerando = false;
+function textoDe(s){ return (s.titulo || titulos[0]) + ' - ' + dataCurta(s.data) + ' - ' + DIAS[s.data.getDay()]; }
+function resetTodos(){ pdfsTodos = []; $('todosPronto').hidden = true; $('todosLista').innerHTML = ''; $('todosMsg').textContent = ''; $('gerarTodos').hidden = false; }
+$('gerarTodos').onclick = async () => {
+  const alvo = selecoes.filter(s => s.data);
+  if(!alvo.length || !window.jspdf) return;
+  todosGerando = true; resetTodos();
+  const btn = $('gerarTodos'); btn.disabled = true;
+  try{
+    for(let i = 0; i < alvo.length; i++){
+      const s = alvo[i];
+      btn.textContent = 'Gerando ' + (i + 1) + ' de ' + alvo.length + '…';
+      await new Promise(r => setTimeout(r, 30));
+      const usadas = s.fotos.slice(0, MAX);
+      const medidas = (await Promise.all(usadas.map(medir))).filter(Boolean);
+      if(!medidas.length) continue;
+      const texto = textoDe(s), nome = nomeDe(texto);
+      const blob = criarPDFCom(medidas, texto);
+      medidas.forEach(m => URL.revokeObjectURL(m.url));
+      pdfsTodos.push({nome, blob, file: new File([blob], nome, {type: 'application/pdf'}), fotos: medidas.length, cortadas: s.fotos.length - usadas.length});
+      marcarGerada(s);
+    }
+    const ul = $('todosLista');
+    pdfsTodos.forEach(p => {
+      const li = document.createElement('li'); li.textContent = p.nome;
+      const sm = document.createElement('small');
+      sm.textContent = p.fotos + ' fotos' + (p.cortadas ? ' (usou as 18 primeiras; ' + p.cortadas + ' ficaram de fora)' : '');
+      li.appendChild(sm); ul.appendChild(li);
+    });
+    $('enviarTodos').hidden = !podeCompartilharVarios(pdfsTodos.map(p => p.file));
+    $('todosPronto').hidden = !pdfsTodos.length; btn.hidden = !!pdfsTodos.length;
+    aviso($('todosMsg'), pdfsTodos.length + (pdfsTodos.length === 1 ? ' PDF pronto.' : ' PDFs prontos.'), true);
+    if(selecoes.some(s => !s.data)) $('todosMsg').textContent += ' As fotos sem título e data não entraram.';
+  }catch(err){ aviso($('todosMsg'), 'Não foi possível gerar todos os PDFs. Tente de novo ou gere um por vez.'); }
+  todosGerando = false; btn.disabled = false; btn.textContent = 'Gerar todos os PDFs (' + alvo.length + ')';
+  renderSelecoes();
+};
+function podeCompartilharVarios(files){
+  try{ return !!(navigator.canShare && navigator.share && navigator.canShare({files})); }catch(e){ return false; }
+}
+$('enviarTodos').onclick = async () => {
+  if(!pdfsTodos.length) return;
+  try{ await navigator.share({files: pdfsTodos.map(p => p.file), title: pdfsTodos.length + ' relatórios de obra'}); }
+  catch(err){ if(!err || err.name !== 'AbortError') aviso($('todosMsg'), 'Não deu para abrir o envio. Use "Salvar todos no celular".'); }
+};
+$('baixarTodos').onclick = async () => {
+  let ok = 0;
+  for(const p of pdfsTodos){
+    try{ await salvar(p.blob, p.nome); ok++; }catch(err){ if(err && err.code === 'declined') break; }
+    await new Promise(r => setTimeout(r, 400));
+  }
+  aviso($('todosMsg'), ok === pdfsTodos.length ? 'PDFs salvos na pasta de downloads.' : ok + ' de ' + pdfsTodos.length + ' PDFs salvos.', ok === pdfsTodos.length);
+};
 
 let diagFotos = [], diagResumo = '';
 const tam = n => n < 1024 ? n + ' bytes' : Math.round(n / 1024) + ' KB';
@@ -908,7 +981,7 @@ async function diagnosticar(arquivos, textos){
   const mensagens = conversas.filter(c => !c.nome.startsWith('(')).flatMap(c => lerMensagens(c.texto));
   const porNome = new Map(diagFotos.map(f => [f.name.toLowerCase(), f]));
   const {lista: achadas, sobras} = montarSelecoes(mensagens, porNome);
-  limparSelecoes();
+  limparSelecoes(); resetTodos();
   selecoes = achadas.sort((a, b) => b.t - a.t);
   if(sobras.length) selecoes.push({titulo: '', data: null, diaEscrito: '', t: 0, fotos: sobras});
   if(!selecoes.length){ mostrar('t-diag'); return; }

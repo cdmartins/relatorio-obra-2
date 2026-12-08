@@ -275,6 +275,7 @@ Permitir que o pai gere o relatório fotográfico A4 **sem sair do fluxo do What
 | RF15 | Ignorar vídeos, áudios, figurinhas e documentos da exportação, informando a quantidade ignorada | Importante |
 | RF16 | Modo "Detalhes técnicos", oculto, para diagnosticar formatos de exportação | Desejável |
 | RF17 | Separar a conversa em seleções pelo cabeçalho (título, dia, data) e preencher título e data ao escolher uma seleção (seção C.4) | Essencial (implementado) |
+| RF18 | Botão "Gerar todos os PDFs": um PDF por seleção com cabeçalho (até 18 fotos cada, as primeiras), com "Enviar todos pelo WhatsApp" e "Salvar todos no celular" | Importante (implementado) |
 
 ### D.4 Requisitos não funcionais
 
