@@ -12,4 +12,6 @@ O resto continua igual: título em lista, data e dia da semana, até 18 fotos se
 
 Endereço: https://cdmartins.github.io/relatorio-obra-2/
 
+**Planejamento da versão 2.0:** [docs/ESCOPO-V2.md](docs/ESCOPO-V2.md) (análise de viabilidade, solução recomendada, requisitos, telas, arquitetura, plano e testes).
+
 Gerador de PDF: [jsPDF](https://github.com/parallax/jsPDF) 2.5.1 (licença MIT), incluído em `jspdf.umd.min.js`.
