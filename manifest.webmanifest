@@ -34,11 +34,19 @@
         {
           "name": "fotos",
           "accept": [
+            "*/*",
             "image/*",
+            "text/plain",
+            "text/*",
+            "application/zip",
+            "application/x-zip-compressed",
+            "application/octet-stream",
             ".jpg",
             ".jpeg",
             ".png",
-            ".webp"
+            ".webp",
+            ".txt",
+            ".zip"
           ]
         }
       ]

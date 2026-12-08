@@ -159,6 +159,36 @@ details.tec td:last-child{white-space:nowrap}
   </div></div>
 </section>
 
+<!-- ===================== TELA DE DIAGNÓSTICO (Etapa 1: o que chegou do WhatsApp) ===================== -->
+<style>
+.resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px}
+.resumo div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.resumo b{display:block;font-size:30px;line-height:1.1}
+.resumo span{color:var(--mute);font-size:15px}
+.bloco{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.bloco h3{margin:0 0 8px;font-size:18px}
+.bloco table{width:100%;border-collapse:collapse;font-size:14px}
+.bloco td,.bloco th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.bloco td.num{text-align:right;white-space:nowrap}
+.bloco th{white-space:nowrap}
+.bloco pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.45;background:var(--bg);border-radius:8px;padding:10px;max-height:320px;overflow:auto}
+.diagAcoes{display:grid;gap:10px;margin-top:6px}
+</style>
+<section class="tela" id="t-diag" hidden>
+  <h2>O que chegou do WhatsApp</h2>
+  <p class="sub">Tela de teste: mostra tudo o que o WhatsApp entregou ao app. Tire um print ou toque em <b>Copiar resumo</b> e mande para quem está ajustando o app.</p>
+  <div class="resumo" id="dgResumo"></div>
+  <div class="bloco"><h3>Arquivos recebidos</h3><div class="scroll"><table><thead><tr><th>Nome</th><th>Tipo</th><th>Tamanho</th></tr></thead><tbody id="dgArquivos"></tbody></table></div></div>
+  <div class="bloco" id="dgAnexosBox" hidden><h3 id="dgAnexosTit">Linhas da conversa com fotos</h3><pre id="dgAnexos"></pre></div>
+  <div class="bloco" id="dgTextoBox" hidden><h3>Começo do texto da conversa</h3><pre id="dgTexto"></pre></div>
+  <div class="diagAcoes">
+    <button class="btn go" id="dgUsar" type="button">Continuar com as fotos</button>
+    <button class="btn" id="dgCopiar" type="button" style="width:100%">Copiar resumo</button>
+    <button class="link" id="dgInicio" type="button">Voltar ao início</button>
+  </div>
+  <p class="msg" id="dgMsg" role="status"></p>
+</section>
+
 <!-- ===================== TELA 4: RELATÓRIO ===================== -->
 <style>
 #t-relatorio{max-width:1180px}
@@ -239,6 +269,7 @@ select,input[type=date],input[type=text]{width:100%;min-height:56px;font-size:19
 <input type="file" id="files" accept="image/*" multiple hidden>
 
 <script src="jspdf.umd.min.js"></script>
+<script src="jszip.min.js"></script>
 <script>
 {
 const MAX = 18;
@@ -255,7 +286,7 @@ const store = {
 };
 
 /* ---------- Navegação entre telas (o botão Voltar do Android também funciona) ---------- */
-const TELAS = ['t-inicio','t-whats','t-revisar','t-relatorio'];
+const TELAS = ['t-inicio','t-whats','t-revisar','t-relatorio','t-diag'];
 function mostrar(id, empilhar = true){
   TELAS.forEach(t => $(t).hidden = t !== id);
   window.scrollTo(0, 0);
@@ -615,7 +646,8 @@ $('baixar').onclick = async () => {
   catch(err){ aviso($('genMsg'), err && err.code === 'declined' ? 'O salvamento foi cancelado.' : 'Não foi possível salvar o PDF. Tente de novo.'); }
 };
 
-/* ---------- Fotos que chegam pelo botão "Compartilhar" ---------- */
+/* ---------- O que chega pelo botão "Compartilhar" ---------- */
+// Só fotos: segue direto. Qualquer outra coisa (texto da conversa, .zip...) abre a tela de diagnóstico.
 async function carregarCompartilhadas(){
   if(!new URLSearchParams(location.search).has('compartilhado')) return;
   history.replaceState({tela: 't-inicio'}, '', location.pathname);
@@ -623,15 +655,114 @@ async function carregarCompartilhadas(){
     const caixa = await caches.open(CAIXA_FOTOS);
     const reqs = await caixa.keys();
     const itens = await Promise.all(reqs.map(async r => {
-      const res = await caixa.match(r), b = await res.blob();
-      return {ordem: Number(res.headers.get('X-Ordem')) || 0,
-              file: new File([b], decodeURIComponent(res.headers.get('X-Nome') || 'foto.jpg'), {type: b.type || 'image/jpeg', lastModified: Number(res.headers.get('X-Data')) || Date.now()})};
+      const res = await caixa.match(r), tipo = res.headers.get('X-Tipo') || 'arquivo', ordem = Number(res.headers.get('X-Ordem')) || 0;
+      if(tipo !== 'arquivo') return {ordem, tipo, texto: await res.text()};
+      const b = await res.blob();
+      return {ordem, tipo, file: new File([b], decodeURIComponent(res.headers.get('X-Nome') || 'arquivo'), {type: b.type || '', lastModified: Number(res.headers.get('X-Data')) || Date.now()})};
     }));
     await caches.delete(CAIXA_FOTOS);
     itens.sort((a, b) => a.ordem - b.ordem);
-    if(itens.length) await receber(itens.map(i => i.file), 'compartilhado');
-  }catch(e){}
+    const arquivos = itens.filter(i => i.file).map(i => i.file);
+    const textos = itens.filter(i => i.tipo === 'texto' || i.tipo === 'titulo');
+    if(!itens.length){ $('fotoMsg').textContent = ''; return; }
+    if(!textos.length && arquivos.every(ehImagem)) return receber(arquivos, 'compartilhado');
+    await diagnosticar(arquivos, textos);
+  }catch(e){
+    aviso($('dgMsg'), 'Erro ao ler o que chegou: ' + (e && e.message ? e.message : e));
+    mostrar('t-diag');
+  }
 }
+
+/* ---------- Leitura da exportação de conversa ---------- */
+const ehZip = f => /\.zip$/i.test(f.name) || /zip/i.test(f.type);
+const ehTexto = f => /\.txt$/i.test(f.name) || /^text\//i.test(f.type);
+const limpar = t => t.replace(/[‎‏‪-‮﻿]/g, '');
+// Linha típica: "07/12/2026 22:15 - Fulano: IMG-20261207-WA0012.jpg (arquivo anexado)"
+// ou "[07/12/2026, 22:15:03] Fulano: <anexado: 00000012-PHOTO-2026-12-07.jpg>"
+const RE_DATA = /^\[?(\d{1,2})\/(\d{1,2})\/(\d{2,4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?/;
+const RE_ARQ = /([\w.\-]+\.(?:jpe?g|png|webp|heic|gif))/i;
+function lerConversa(texto){
+  const linhas = limpar(texto).split(/\r?\n/), anexos = [], horarios = new Map();
+  let dataAtual = null;
+  linhas.forEach(l => {
+    const m = l.match(RE_DATA);
+    if(m){
+      let [ , d, mo, a, h, mi, s] = m; a = Number(a); if(a < 100) a += 2000;
+      dataAtual = new Date(a, Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s || 0)).getTime();
+    }
+    const arq = l.match(RE_ARQ);
+    if(arq && dataAtual){ anexos.push(l); horarios.set(arq[1].toLowerCase(), dataAtual); }
+  });
+  return {linhas, anexos, horarios};
+}
+let diagFotos = [], diagResumo = '';
+const tam = n => n < 1024 ? n + ' bytes' : Math.round(n / 1024) + ' KB';
+async function diagnosticar(arquivos, textos){
+  const lista = [], conversas = [], fotosAchadas = [];
+  for(const f of arquivos){
+    lista.push({nome: f.name, tipo: f.type || '(sem tipo)', kb: tam(f.size), origem: ''});
+    if(ehZip(f) && window.JSZip){
+      try{
+        const zip = await JSZip.loadAsync(f);
+        for(const e of Object.values(zip.files)){
+          if(e.dir) continue;
+          const nome = e.name.split('/').pop();
+          const b = await e.async('blob');
+          lista.push({nome, tipo: '(dentro do zip)', kb: tam(b.size), origem: 'zip'});
+          if(/\.txt$/i.test(nome)) conversas.push({nome, texto: await b.text()});
+          else if(/\.(jpe?g|png|webp)$/i.test(nome)) fotosAchadas.push(new File([b], nome, {type: /\.png$/i.test(nome) ? 'image/png' : /\.webp$/i.test(nome) ? 'image/webp' : 'image/jpeg', lastModified: e.date ? e.date.getTime() : Date.now()}));
+        }
+      }catch(err){ lista.push({nome: f.name, tipo: 'ERRO ao abrir zip: ' + err.message, kb: '-', origem: ''}); }
+    } else if(ehTexto(f)) conversas.push({nome: f.name, texto: await f.text()});
+    else if(ehImagem(f)) fotosAchadas.push(f);
+  }
+  textos.forEach(t => conversas.push({nome: t.tipo === 'titulo' ? '(título compartilhado)' : '(texto compartilhado)', texto: t.texto}));
+
+  // Junta as linhas de todas as conversas e casa o horário de cada foto pelo nome do arquivo.
+  const horarios = new Map(), anexos = [], comecos = [];
+  conversas.forEach(c => {
+    const r = lerConversa(c.texto);
+    r.horarios.forEach((v, k) => horarios.set(k, v));
+    anexos.push(...r.anexos);
+    comecos.push('— ' + c.nome + ' (' + r.linhas.length + ' linhas)\n' + r.linhas.slice(0, 15).join('\n'));
+  });
+  let casadas = 0;
+  diagFotos = fotosAchadas.map(f => {
+    const t = horarios.get(f.name.toLowerCase());
+    if(t){ casadas++; return new File([f], f.name, {type: f.type, lastModified: t}); }
+    return f;
+  });
+
+  const box = $('dgResumo'); box.innerHTML = '';
+  [[arquivos.length, 'itens recebidos'], [diagFotos.length, 'fotos encontradas'], [conversas.length, 'textos de conversa'], [casadas, 'fotos com horário da conversa']]
+    .forEach(([n, r]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = n; const s = document.createElement('span'); s.textContent = r; d.append(b, s); box.appendChild(d); });
+  const tb = $('dgArquivos'); tb.innerHTML = '';
+  lista.forEach(i => {
+    const tr = document.createElement('tr');
+    [i.nome, i.tipo, i.kb].forEach((v, k) => { const td = document.createElement('td'); td.textContent = v; if(k === 2) td.className = 'num'; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+  $('dgAnexosBox').hidden = !anexos.length;
+  $('dgAnexosTit').textContent = 'Linhas da conversa com fotos (' + anexos.length + ')';
+  $('dgAnexos').textContent = anexos.slice(-30).join('\n');
+  $('dgTextoBox').hidden = !comecos.length;
+  $('dgTexto').textContent = comecos.join('\n\n');
+  $('dgUsar').disabled = !diagFotos.length;
+  $('dgUsar').textContent = diagFotos.length ? 'Continuar com as ' + diagFotos.length + ' fotos' : 'Nenhuma foto chegou';
+  $('dgMsg').textContent = '';
+
+  diagResumo = ['RELATÓRIO 2 — diagnóstico da exportação', 'Data do teste: ' + new Date().toLocaleString('pt-BR'), 'Navegador: ' + navigator.userAgent,
+    'Itens recebidos: ' + arquivos.length + ' | Fotos: ' + diagFotos.length + ' | Textos: ' + conversas.length + ' | Fotos com horário: ' + casadas,
+    '', 'ARQUIVOS:', ...lista.map(i => '- ' + i.nome + ' | ' + i.tipo + ' | ' + i.kb),
+    '', 'LINHAS COM FOTOS (últimas 15):', ...anexos.slice(-15), '', 'COMEÇO DO TEXTO:', comecos.join('\n\n').split('\n').slice(0, 12).join('\n')].join('\n');
+  mostrar('t-diag');
+}
+$('dgUsar').onclick = () => { if(diagFotos.length) receber(diagFotos, 'whats'); };
+$('dgCopiar').onclick = async () => {
+  try{ await navigator.clipboard.writeText(diagResumo); aviso($('dgMsg'), 'Resumo copiado. Cole na conversa com quem está ajustando o app.', true); }
+  catch(e){ aviso($('dgMsg'), 'Não deu para copiar. Tire um print desta tela.'); }
+};
+$('dgInicio').onclick = () => { history.replaceState({tela: 't-inicio'}, ''); mostrar('t-inicio', false); };
 
 /* ---------- App instalável ---------- */
 const ehSite = location.hostname.endsWith('github.io') || location.hostname === 'localhost';

@@ -1,8 +1,8 @@
 // Service worker do Relatório de Obra 2.0 (só mexe nas caixas que começam com "relatorio2-").
 // 1) Guarda os arquivos do app para abrir mesmo com internet fraca.
 // 2) Recebe as fotos enviadas pelo botão "Compartilhar" do celular.
-const VERSAO = 'relatorio2-v1';
-const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './jspdf.umd.min.js',
+const VERSAO = 'relatorio2-v2';
+const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './jspdf.umd.min.js', './jszip.min.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const CAIXA_FOTOS = 'relatorio2-fotos';
 
@@ -21,13 +21,18 @@ self.addEventListener('activate', e => {
 async function receberCompartilhamento(request){
   try{
     const form = await request.formData();
-    const fotos = form.getAll('fotos').filter(f => f && typeof f === 'object' && f.size > 0);
+    // Guarda TUDO o que chegou (fotos, texto da conversa, .zip...): a página decide o que fazer.
+    const arquivos = form.getAll('fotos').filter(f => f && typeof f === 'object' && f.size > 0);
+    const texto = form.get('texto'), titulo = form.get('titulo');
     await caches.delete(CAIXA_FOTOS);
     const caixa = await caches.open(CAIXA_FOTOS);
-    await Promise.all(fotos.map((f, i) => caixa.put(
-      new Request('./compartilhado/' + Date.now() + '-' + i),
-      new Response(f, {headers: {'Content-Type': f.type || 'image/jpeg', 'X-Nome': encodeURIComponent(f.name || ('foto' + (i+1) + '.jpg')), 'X-Ordem': String(i), 'X-Data': String(f.lastModified || Date.now())}})
+    const base = './compartilhado/' + Date.now() + '-';
+    await Promise.all(arquivos.map((f, i) => caixa.put(
+      new Request(base + i),
+      new Response(f, {headers: {'Content-Type': f.type || 'application/octet-stream', 'X-Tipo': 'arquivo', 'X-Nome': encodeURIComponent(f.name || ('arquivo' + (i+1))), 'X-Ordem': String(i), 'X-Data': String(f.lastModified || Date.now())}})
     )));
+    if(typeof texto === 'string' && texto.trim()) await caixa.put(new Request(base + 'texto'), new Response(texto, {headers: {'Content-Type': 'text/plain;charset=utf-8', 'X-Tipo': 'texto', 'X-Ordem': '100000'}}));
+    if(typeof titulo === 'string' && titulo.trim()) await caixa.put(new Request(base + 'titulo'), new Response(titulo, {headers: {'Content-Type': 'text/plain;charset=utf-8', 'X-Tipo': 'titulo', 'X-Ordem': '100001'}}));
   }catch(err){ /* se falhar, o app abre vazio e a pessoa escolhe pela galeria */ }
   return Response.redirect('./?compartilhado=1', 303);
 }

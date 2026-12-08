@@ -14,4 +14,4 @@ Endereço: https://cdmartins.github.io/relatorio-obra-2/
 
 **Planejamento da versão 2.0:** [docs/ESCOPO-V2.md](docs/ESCOPO-V2.md) (análise de viabilidade, solução recomendada, requisitos, telas, arquitetura, plano e testes).
 
-Gerador de PDF: [jsPDF](https://github.com/parallax/jsPDF) 2.5.1 (licença MIT), incluído em `jspdf.umd.min.js`.
+Bibliotecas incluídas: [jsPDF](https://github.com/parallax/jsPDF) 2.5.1 (MIT) em `jspdf.umd.min.js` e [JSZip](https://github.com/Stuk/jszip) 3.10.1 (MIT) em `jszip.min.js`.
