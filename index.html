@@ -185,10 +185,12 @@ details.tec td:last-child{white-space:nowrap}
   <p class="sub" id="selInfo"></p>
   <div class="todos" id="todosBox" hidden>
     <button class="btn go" id="gerarTodos" type="button">Gerar todos os PDFs</button>
+    <p class="msg err" id="todosAviso" hidden></p>
     <div id="todosPronto" hidden>
       <ul class="todosLista" id="todosLista"></ul>
       <button class="btn go" id="enviarTodos" type="button" hidden>Enviar todos pelo WhatsApp</button>
       <button class="btn" id="baixarTodos" type="button" style="width:100%;margin-top:10px">Salvar todos no celular</button>
+      <button class="btn" id="imprimirTodos" type="button" style="width:100%;margin-top:10px" hidden>Imprimir todos</button>
     </div>
     <p class="msg" id="todosMsg" role="status"></p>
   </div>
@@ -256,7 +258,10 @@ select,input[type=date],input[type=text]{width:100%;min-height:56px;font-size:19
 .gen{margin-top:16px}
 </style>
 <section class="tela" id="t-relatorio" hidden>
-  <button class="link voltar" type="button" id="novoRel">← Começar novo relatório</button>
+  <div class="row" style="justify-content:space-between">
+    <button class="link voltar" type="button" id="voltarSelTopo" hidden>← Voltar aos relatórios</button>
+    <button class="link voltar" type="button" id="novoRel">Começar novo relatório</button>
+  </div>
   <div class="cols">
   <div>
     <div class="step">
@@ -296,6 +301,7 @@ select,input[type=date],input[type=text]{width:100%;min-height:56px;font-size:19
         <p class="msg ok" id="nomePdf"></p>
         <button class="btn go" id="enviar" type="button" hidden>Enviar pelo WhatsApp</button>
         <button class="btn" id="baixar" type="button" style="width:100%;margin-top:10px">Salvar PDF no celular</button>
+        <button class="btn" id="imprimir" type="button" style="width:100%;margin-top:10px" hidden>Imprimir</button>
         <button class="btn big" id="voltarSel" type="button" style="margin-top:10px" hidden>Escolher outro relatório</button>
       </div>
       <p class="msg" id="genMsg" role="status"></p>
@@ -305,6 +311,20 @@ select,input[type=date],input[type=text]{width:100%;min-height:56px;font-size:19
 </section>
 
 <input type="file" id="files" accept="image/*" multiple hidden>
+<style>
+#impressao{display:none}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important;margin:0}
+  body>*:not(#impressao){display:none!important}
+  #impressao{display:block}
+  .pg{position:relative;width:595.28pt;height:841.89pt;overflow:hidden;background:#fff;break-after:page;page-break-after:always}
+  .pg:last-child{break-after:auto;page-break-after:auto}
+  .pg .tt{position:absolute;left:0;right:0;text-align:center;font:700 14pt/1 Helvetica,Arial,sans-serif;color:#000;white-space:nowrap}
+  .pg img{position:absolute;display:block}
+}
+</style>
+<div id="impressao" aria-hidden="true"></div>
 
 <script src="jspdf.umd.min.js"></script>
 <script src="jszip.min.js"></script>
@@ -496,6 +516,7 @@ function renderRevisao(falhas){
 }
 $('revOk').onclick = () => {
   const ok = marcadas().sort((a, b) => a.t - b.t);  // ordem em que as fotos chegaram
+  if(selAtual && selAtual.fotos.length > MAX && !fotos.length) selAtual.escolhidas = ok.map(c => c.file);
   candidatas.filter(c => !c.marcada).forEach(c => URL.revokeObjectURL(c.url));
   fotos = fotos.concat(ok); candidatas = [];
   $('fotoMsg').textContent = '';
@@ -601,6 +622,7 @@ function renderFotos(){
   $('maisFotos').textContent = fotos.length >= MAX ? 'Limite de 18 fotos atingido' : (fotos.length ? 'Adicionar mais fotos' : 'Escolher fotos');
   $('gerar').disabled = !fotos.length;
   $('genMsg').textContent = '';
+  $('voltarSelTopo').hidden = !selecoes.length;
 }
 $('novoRel').onclick = () => {
   fotos.forEach(f => URL.revokeObjectURL(f.url)); fotos = []; candidatas = [];
@@ -659,6 +681,26 @@ async function salvar(blob, nome){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
+/* ---------- Imprimir (folha A4 igual à do PDF, pela impressão do Android) ---------- */
+let impUrls = [];
+function paginaImpressao(texto, lista){
+  const pg = document.createElement('div'); pg.className = 'pg';
+  const tt = document.createElement('div'); tt.className = 'tt'; tt.style.top = (TOPO - 14 - TFONT * 0.8) + 'pt'; tt.textContent = texto; pg.appendChild(tt);
+  caixas(lista).forEach((b, i) => {
+    const im = document.createElement('img'); im.src = lista[i].url; im.alt = '';
+    Object.assign(im.style, {left: b.x + 'pt', top: b.y + 'pt', width: b.w + 'pt', height: b.h + 'pt'});
+    pg.appendChild(im);
+  });
+  return pg;
+}
+async function imprimir(paginas){
+  const box = $('impressao'); box.innerHTML = '';
+  paginas.forEach(p => box.appendChild(p));
+  await Promise.all([...box.querySelectorAll('img')].map(im => im.decode ? im.decode().catch(() => {}) : null));
+  window.print();
+}
+window.addEventListener('afterprint', () => { $('impressao').innerHTML = ''; impUrls.forEach(u => URL.revokeObjectURL(u)); impUrls = []; });
+
 let pdfAtual = null;
 function descartarPDF(){ pdfAtual = null; $('pronto').hidden = true; $('gerar').hidden = false; }
 function podeCompartilhar(file){
@@ -675,6 +717,7 @@ $('gerar').onclick = async () => {
     $('nomePdf').textContent = 'PDF pronto: ' + nome;
     $('enviar').hidden = !podeCompartilhar(pdfAtual.file);
     $('voltarSel').hidden = !selecoes.length;
+    $('imprimir').hidden = !podeImprimir();
     if(selAtual) marcarGerada(selAtual);
     $('pronto').hidden = false; btn.hidden = true;
   }catch(err){ aviso(msg, 'Não foi possível gerar o PDF. Tente de novo.'); }
@@ -686,6 +729,7 @@ $('enviar').onclick = async () => {
   try{ await navigator.share({files: [pdfAtual.file], title: pdfAtual.nome}); }
   catch(err){ if(!err || err.name !== 'AbortError') aviso($('genMsg'), 'Não deu para abrir o envio. Use "Salvar PDF no celular".'); }
 };
+$('imprimir').onclick = () => { if(fotos.length) imprimir([paginaImpressao(textoTitulo(), fotos)]); };
 $('baixar').onclick = async () => {
   if(!pdfAtual) return;
   try{ await salvar(pdfAtual.blob, pdfAtual.nome); aviso($('genMsg'), 'PDF salvo na pasta de downloads.', true); }
@@ -817,7 +861,14 @@ function renderSelecoes(){
   const box = $('selLista'); box.innerHTML = '';
   const comCab = selecoes.filter(s => s.data).length;
   $('todosBox').hidden = comCab < 2;
-  if(!todosGerando) $('gerarTodos').textContent = 'Gerar todos os PDFs (' + comCab + ')';
+  const prontas = selecoes.filter(entraNoTodos), pend = selecoes.filter(pendente);
+  if(!todosGerando){
+    $('gerarTodos').textContent = 'Gerar todos os PDFs (' + prontas.length + ')';
+    $('gerarTodos').disabled = !prontas.length;
+  }
+  $('todosAviso').hidden = !pend.length;
+  $('todosAviso').textContent = pend.map(x => (x.titulo || 'Sem título') + ' (' + dataCurta(x.data) + ') tem ' + x.fotos.length + ' fotos').join('; ')
+    + (pend.length ? '. Abra ' + (pend.length === 1 ? 'esse relatório' : 'esses relatórios') + ' e escolha até ' + MAX + ' fotos para ' + (pend.length === 1 ? 'ele entrar' : 'eles entrarem') + '.' : '');
   $('selInfo').textContent = comCab
     ? 'Encontramos ' + comCab + (comCab === 1 ? ' relatório' : ' relatórios') + ' na conversa. Toque no que quer gerar.'
     : 'Não achamos a mensagem com título e data antes das fotos. Toque abaixo para escolher as fotos.';
@@ -837,7 +888,8 @@ function renderSelecoes(){
     card.append(grade, tit, qd);
     const tags = [];
     if(feito) tags.push(['ok', 'PDF já gerado ✓']);
-    if(s.fotos.length > MAX) tags.push(['alerta', 'Mais de ' + MAX + ' fotos: vai escolher quais']);
+    if(pendente(s)) tags.push(['alerta', s.fotos.length + ' fotos: toque para escolher ' + MAX]);
+    else if(s.escolhidas) tags.push(['neutra', s.escolhidas.length + ' de ' + s.fotos.length + ' fotos escolhidas']);
     if(s.data && s.diaEscrito && semAcento(s.diaEscrito).slice(0, 3) !== semAcento(DIAS[s.data.getDay()]).slice(0, 3))
       tags.push(['alerta', 'Escrito "' + s.diaEscrito + '", mas ' + dataCurta(s.data) + ' é ' + DIAS[s.data.getDay()]]);
     if(!s.data) tags.push(['neutra', 'Vai escolher título e data']);
@@ -855,18 +907,22 @@ async function abrirSelecao(s){
     $('data').value = s.data.getFullYear() + '-' + String(s.data.getMonth() + 1).padStart(2, '0') + '-' + String(s.data.getDate()).padStart(2, '0');
   } else { tituloExtra = null; renderTitulos(); $('data').value = hojeISO(); }
   atualizarDia(); renderFotos(); desenhar();
-  await receber(s.fotos.slice(), 'selecao');
+  await receber((s.escolhidas || s.fotos).slice(), 'selecao');
 }
 $('voltarSel').onclick = () => { renderSelecoes(); mostrar('t-selecoes'); };
+$('voltarSelTopo').onclick = () => { renderSelecoes(); mostrar('t-selecoes'); };
 $('selDetalhes').onclick = () => mostrar('t-diag');
 
 /* ---------- Gerar todos os PDFs de uma vez ---------- */
 // Um PDF para cada seleção que tem cabeçalho (título e data). Com mais de 18 fotos, usa as 18 primeiras.
 let pdfsTodos = [], todosGerando = false;
+// Regra: no máximo 18 fotos por relatório. Com mais, o relatório só entra depois de escolher as 18.
+const pendente = s => !!s.data && s.fotos.length > MAX && !s.escolhidas;
+const entraNoTodos = s => !!s.data && !pendente(s);
 function textoDe(s){ return (s.titulo || titulos[0]) + ' - ' + dataCurta(s.data) + ' - ' + DIAS[s.data.getDay()]; }
 function resetTodos(){ pdfsTodos = []; $('todosPronto').hidden = true; $('todosLista').innerHTML = ''; $('todosMsg').textContent = ''; $('gerarTodos').hidden = false; }
 $('gerarTodos').onclick = async () => {
-  const alvo = selecoes.filter(s => s.data);
+  const alvo = selecoes.filter(entraNoTodos);
   if(!alvo.length || !window.jspdf) return;
   todosGerando = true; resetTodos();
   const btn = $('gerarTodos'); btn.disabled = true;
@@ -875,28 +931,31 @@ $('gerarTodos').onclick = async () => {
       const s = alvo[i];
       btn.textContent = 'Gerando ' + (i + 1) + ' de ' + alvo.length + '…';
       await new Promise(r => setTimeout(r, 30));
-      const usadas = s.fotos.slice(0, MAX);
+      const usadas = (s.escolhidas || s.fotos).slice(0, MAX);
       const medidas = (await Promise.all(usadas.map(medir))).filter(Boolean);
       if(!medidas.length) continue;
       const texto = textoDe(s), nome = nomeDe(texto);
       const blob = criarPDFCom(medidas, texto);
       medidas.forEach(m => URL.revokeObjectURL(m.url));
-      pdfsTodos.push({nome, blob, file: new File([blob], nome, {type: 'application/pdf'}), fotos: medidas.length, cortadas: s.fotos.length - usadas.length});
+      pdfsTodos.push({nome, blob, file: new File([blob], nome, {type: 'application/pdf'}), fotos: medidas.length, sel: s, texto});
       marcarGerada(s);
     }
     const ul = $('todosLista');
     pdfsTodos.forEach(p => {
       const li = document.createElement('li'); li.textContent = p.nome;
       const sm = document.createElement('small');
-      sm.textContent = p.fotos + ' fotos' + (p.cortadas ? ' (usou as 18 primeiras; ' + p.cortadas + ' ficaram de fora)' : '');
+      sm.textContent = p.fotos + (p.fotos === 1 ? ' foto' : ' fotos');
       li.appendChild(sm); ul.appendChild(li);
     });
     $('enviarTodos').hidden = !podeCompartilharVarios(pdfsTodos.map(p => p.file));
+    $('imprimirTodos').hidden = !podeImprimir();
     $('todosPronto').hidden = !pdfsTodos.length; btn.hidden = !!pdfsTodos.length;
     aviso($('todosMsg'), pdfsTodos.length + (pdfsTodos.length === 1 ? ' PDF pronto.' : ' PDFs prontos.'), true);
+    const fora = selecoes.filter(pendente).length;
+    if(fora) $('todosMsg').textContent += ' ' + fora + (fora === 1 ? ' relatório com mais de 18 fotos ficou de fora.' : ' relatórios com mais de 18 fotos ficaram de fora.');
     if(selecoes.some(s => !s.data)) $('todosMsg').textContent += ' As fotos sem título e data não entraram.';
   }catch(err){ aviso($('todosMsg'), 'Não foi possível gerar todos os PDFs. Tente de novo ou gere um por vez.'); }
-  todosGerando = false; btn.disabled = false; btn.textContent = 'Gerar todos os PDFs (' + alvo.length + ')';
+  todosGerando = false; btn.disabled = false;
   renderSelecoes();
 };
 function podeCompartilharVarios(files){
@@ -906,6 +965,20 @@ $('enviarTodos').onclick = async () => {
   if(!pdfsTodos.length) return;
   try{ await navigator.share({files: pdfsTodos.map(p => p.file), title: pdfsTodos.length + ' relatórios de obra'}); }
   catch(err){ if(!err || err.name !== 'AbortError') aviso($('todosMsg'), 'Não deu para abrir o envio. Use "Salvar todos no celular".'); }
+};
+$('imprimirTodos').onclick = async () => {
+  if(!pdfsTodos.length) return;
+  const btn = $('imprimirTodos'); btn.disabled = true; btn.textContent = 'Preparando…';
+  try{
+    const paginas = [];
+    for(const p of pdfsTodos){
+      const lista = (await Promise.all((p.sel.escolhidas || p.sel.fotos).slice(0, MAX).map(medir))).filter(Boolean);
+      lista.forEach(m => impUrls.push(m.url));
+      paginas.push(paginaImpressao(p.texto, lista));
+    }
+    await imprimir(paginas);
+  }catch(e){ aviso($('todosMsg'), 'Não foi possível abrir a impressão.'); }
+  btn.disabled = false; btn.textContent = 'Imprimir todos';
 };
 $('baixarTodos').onclick = async () => {
   let ok = 0;
@@ -997,6 +1070,7 @@ $('dgInicio').onclick = () => { history.replaceState({tela: 't-inicio'}, ''); mo
 
 /* ---------- App instalável ---------- */
 const ehSite = location.hostname.endsWith('github.io') || location.hostname === 'localhost';
+function podeImprimir(){ return ehSite && typeof window.print === 'function'; }
 if(ehSite && 'serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').catch(() => {});
   navigator.serviceWorker.ready.then(r => { if(r.active && navigator.onLine) r.active.postMessage('verificar-cache'); }).catch(() => {});

@@ -8,6 +8,8 @@ Novidades em relação à v1:
 - Revisão das fotos separadas em **lotes por horário**, com o lote mais recente já marcado (ideia do grupo "Fotos para Relatório de Obra").
 - "Detalhes técnicos (para teste)" mostra a data de cada arquivo, para conferir se as fotos encaminhadas viram um lote novo.
 
+Também separa a conversa exportada em **relatórios pelo cabeçalho** (título, dia e data escritos antes das fotos), gera **um ou todos** os PDFs de uma vez e permite **imprimir** direto do app.
+
 O resto continua igual: título em lista, data e dia da semana, até 18 fotos sem corte, PDF gerado no celular, botão Instalar, recebimento pelo Compartilhar do Android e uso sem internet.
 
 Endereço: https://cdmartins.github.io/relatorio-obra-2/

@@ -236,7 +236,8 @@ Segunda-feira
 - Fotos sem cabeçalho antes (ou enviadas em outro dia) vão para a seleção "Fotos sem título e data".
 - Ao escolher uma seleção, o app preenche o título e a data do cabeçalho. O dia da semana é sempre calculado pela data; se o dia escrito não bater, o app avisa no cartão.
 - A tela "Escolha o relatório" lista as seleções da mais nova para a mais antiga e marca "PDF já gerado ✓" nas que já viraram PDF neste aparelho. Depois de gerar, o botão "Escolher outro relatório" volta para a lista.
-- Seleção com mais de 18 fotos passa pela tela de revisão para escolher quais entram.
+- **Máximo de 18 fotos por relatório.** Seleção com mais de 18 fotos mostra o aviso "toque para escolher 18" e **não entra no "Gerar todos"** até o usuário abrir o cartão e escolher as 18. As escolhidas ficam guardadas na seleção.
+- Depois de gerar, há três saídas: **Enviar pelo WhatsApp**, **Salvar PDF no celular** e **Imprimir** (impressão do Android, que também permite salvar em PDF). Em lote: **Enviar todos**, **Salvar todos** e **Imprimir todos** (uma página A4 por relatório).
 
 ---
 
@@ -275,7 +276,9 @@ Permitir que o pai gere o relatório fotográfico A4 **sem sair do fluxo do What
 | RF15 | Ignorar vídeos, áudios, figurinhas e documentos da exportação, informando a quantidade ignorada | Importante |
 | RF16 | Modo "Detalhes técnicos", oculto, para diagnosticar formatos de exportação | Desejável |
 | RF17 | Separar a conversa em seleções pelo cabeçalho (título, dia, data) e preencher título e data ao escolher uma seleção (seção C.4) | Essencial (implementado) |
-| RF18 | Botão "Gerar todos os PDFs": um PDF por seleção com cabeçalho (até 18 fotos cada, as primeiras), com "Enviar todos pelo WhatsApp" e "Salvar todos no celular" | Importante (implementado) |
+| RF18 | Botão "Gerar todos os PDFs": um PDF por seleção com cabeçalho, com "Enviar todos pelo WhatsApp", "Salvar todos no celular" e "Imprimir todos". Seleção com mais de 18 fotos fica de fora até o usuário escolher as 18 | Importante (implementado) |
+| RF19 | Botão "Imprimir" depois de gerar o PDF (e "Imprimir todos"), pela impressão do Android, com a folha A4 igual à do PDF (uma página por relatório) | Importante (implementado) |
+| RF20 | Na tela do relatório, link "← Voltar aos relatórios" quando a conversa tem seleções | Importante (implementado) |
 
 ### D.4 Requisitos não funcionais
 
