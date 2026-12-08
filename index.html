@@ -766,7 +766,10 @@ $('dgInicio').onclick = () => { history.replaceState({tela: 't-inicio'}, ''); mo
 
 /* ---------- App instalável ---------- */
 const ehSite = location.hostname.endsWith('github.io') || location.hostname === 'localhost';
-if(ehSite && 'serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+if(ehSite && 'serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker.ready.then(r => { if(r.active && navigator.onLine) r.active.postMessage('verificar-cache'); }).catch(() => {});
+}
 const instalado = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 let pedidoInstalar = null;
 window.addEventListener('beforeinstallprompt', e => {

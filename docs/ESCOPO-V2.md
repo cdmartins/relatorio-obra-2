@@ -79,7 +79,7 @@ Repositório analisado: `cdmartins/relatorio-obra` (v1). Também foi analisado o
 1. **O WhatsApp não compartilha várias fotos com outros apps.** Testado no aparelho: com várias fotos selecionadas aparece apenas "Encaminhar". O Share Target funciona, mas o WhatsApp não o aciona para várias fotos de uma vez.
 2. **O seletor de fotos mistura tudo.** A pasta "WhatsApp Images" junta as fotos de todos os grupos, e a PWA não consegue abrir o seletor já filtrado por pasta ou por grupo.
 3. **As fotos ficam só na memória.** Se o Android fechar o app (ao trocar para o WhatsApp, por exemplo), as fotos escolhidas se perdem. Não existe rascunho salvo.
-4. **Conflito de cache entre v1 e v2.** As duas versões estão no mesmo domínio (`cdmartins.github.io`). O `sw.js` da v1 apaga **todas** as caixas de cache que não são as dele quando é atualizado, o que inclui as da v2. A v2 já usa o prefixo `relatorio2-`, mas a v1 precisa de um ajuste de uma linha.
+4. **Conflito de cache entre v1 e v2.** As duas versões estão no mesmo domínio (`cdmartins.github.io`). O `sw.js` da v1 apaga **todas** as caixas de cache que não são as dele quando é atualizado, o que inclui as da v2. **Decisão: a v1 não será alterada.** A v2 se protege sozinha: ao abrir com internet, verifica se o próprio cache existe e, se sumiu, guarda tudo de novo.
 5. **Arquivo único e grande.** O `index.html` tem cerca de 660 linhas na v2, o que dificulta a manutenção e os testes.
 6. **Não há testes automatizados no repositório.** Os testes foram feitos manualmente e com Playwright fora do repositório.
 7. **HEIC** (formato padrão de alguns celulares) não é aberto pelo navegador: o app avisa, mas não converte.
@@ -100,7 +100,7 @@ Já existe um protótipo **do caminho B** (seletor de fotos com lotes por horár
 
 - Rascunho persistente (fotos e campos) que sobreviva ao fechamento do app.
 - Separar o código em módulos (layout, PDF, importação, rascunho).
-- Corrigir a limpeza de cache da v1.
+- Proteção da v2 contra a limpeza de cache da v1 (sem alterar a v1).
 - Testes automatizados versionados no repositório.
 - Detecção de fotos duplicadas.
 
@@ -433,7 +433,7 @@ Cada etapa só começa depois que a anterior cumpre o critério de conclusão.
 
 ### Etapa 1: Preparação e prova de conceito (prioridade máxima)
 
-1. **Ajuste na v1:** a limpeza de cache passa a apagar só as caixas com o prefixo dela, para parar de apagar as da v2.
+1. **Proteção de cache na v2:** a v1 não é alterada; a v2 refaz o próprio cache se ele for apagado.
 2. **Diagnóstico de exportação na v2:** ampliar o `share_target` para aceitar tudo e criar uma tela que só **lista o que chegou** (nomes, tipos, tamanhos e as 20 primeiras linhas do texto).
 3. **Testes no celular do pai** (com o filho junto):
    - T1: exportar o grupo exclusivo com mídia → **o Relatório 2 aparece na lista?** O que chega: arquivos soltos, `.zip` ou texto?

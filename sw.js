@@ -1,7 +1,7 @@
 // Service worker do Relatório de Obra 2.0 (só mexe nas caixas que começam com "relatorio2-").
 // 1) Guarda os arquivos do app para abrir mesmo com internet fraca.
 // 2) Recebe as fotos enviadas pelo botão "Compartilhar" do celular.
-const VERSAO = 'relatorio2-v2';
+const VERSAO = 'relatorio2-v3';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './jspdf.umd.min.js', './jszip.min.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const CAIXA_FOTOS = 'relatorio2-fotos';
@@ -16,6 +16,18 @@ self.addEventListener('activate', e => {
       .then(keys => Promise.all(keys.filter(k => k.startsWith('relatorio2-') && k !== VERSAO && k !== CAIXA_FOTOS).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
+});
+
+// A v1 mora no mesmo endereço (cdmartins.github.io) e, quando é atualizada, apaga os caches dos outros.
+// A página pede esta verificação ao abrir: se o cache da v2 sumiu, guarda tudo de novo.
+self.addEventListener('message', e => {
+  if(e.data !== 'verificar-cache') return;
+  e.waitUntil((async () => {
+    try{
+      const c = await caches.open(VERSAO);
+      await Promise.all(ARQUIVOS.map(async u => { if(!(await c.match(u))) await c.add(u).catch(() => {}); }));
+    }catch(err){}
+  })());
 });
 
 async function receberCompartilhamento(request){
