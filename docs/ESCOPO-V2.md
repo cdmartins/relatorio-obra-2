@@ -140,7 +140,7 @@ Legenda: ✅ possível · ⚠️ possível com limitações · ❌ não é poss�
 | Vantagens | Reaproveita quase tudo. Sem loja, sem APK e sem custo. Atualiza sozinha. Não pede permissões. Funciona offline. |
 | Desvantagens | 1A acrescenta o passo "Exportar conversa" (cerca de 4 toques) e depende do formato que o WhatsApp usa. 1B ainda exige escolher as fotos no seletor. |
 | Limitações | A exportação inclui apenas as mídias **mais recentes** da conversa (por isso o grupo exclusivo, pequeno, é essencial). O formato pode mudar com atualizações do WhatsApp. |
-| Complexidade | **Baixa a média.** Ler o `_chat.txt`, casar anexos e, se vier `.zip`, descompactar com JSZip. |
+| Complexidade | **Baixa a média.** Descompactar o `.zip` com JSZip (formato confirmado na Etapa 1), ler o `.txt` da conversa e casar os anexos. |
 | Impacto para o usuário | 1A: continua no WhatsApp do começo ao fim e o app já abre com o lote certo. 1B: precisa navegar no seletor. |
 
 ### Alternativa 2: aplicativo Android nativo
@@ -376,7 +376,7 @@ relatorio-obra-2/
 │   └── duplicadas.js          # hash SHA-256 (crypto.subtle)
 ├── vendor/
 │   ├── jspdf.umd.min.js       # 2.5.1, MIT
-│   └── jszip.min.js           # MIT, só se a exportação vier em .zip
+│   └── jszip.min.js           # MIT: a exportação chega em .zip (confirmado na Etapa 1)
 ├── icons/
 ├── tests/                     # Playwright: fluxos e amostras de exportação
 │   ├── amostras/              # _chat.txt anonimizados de exemplo
@@ -389,7 +389,7 @@ relatorio-obra-2/
 
 - Manter HTML, CSS e **JavaScript com módulos ES nativos** (`<script type="module">`), sem framework e sem build. O service worker passa a guardar a lista de módulos.
 - **jsPDF 2.5.1**, mantido.
-- **JSZip**, apenas se a Etapa 1 mostrar que a exportação chega em `.zip`.
+- **JSZip**: necessário, porque a Etapa 1 confirmou que a exportação chega em `.zip`.
 - **IndexedDB** para o rascunho (Blobs das fotos já reduzidas e os campos).
 - **Playwright** para testes automatizados no repositório.
 
@@ -524,13 +524,17 @@ Cada etapa só começa depois que a anterior cumpre o critério de conclusão.
 
 ## Hipóteses a confirmar no aparelho (registro da Etapa 1)
 
+Teste feito em 07/12/2026 num Android 10, Chrome 158, com um grupo de teste e 2 fotos.
+
 | Hipótese | Status | Observação |
 |---|---|---|
-| A exportação "Incluir mídia" oferece o Relatório 2 na folha de compartilhamento | A testar | |
-| A exportação chega como arquivos soltos (não `.zip`) | A testar | |
-| O `_chat.txt` traz data, hora e nome dos anexos | A testar | |
-| Todas as fotos encaminhadas recentemente vêm na exportação | A testar | |
-| Fotos encaminhadas criam arquivo novo na galeria | A testar | Afeta só a alternativa 1B |
+| A exportação "Incluir mídia" oferece o Relatório 2 na folha de compartilhamento | ✅ Confirmada | Apareceu na lista depois de reinstalar o app |
+| A exportação chega como arquivos soltos (não `.zip`) | ❌ Chega como `.zip` | Um único `Conversa do WhatsApp com <grupo>.zip` (`application/zip`) contendo `Conversa do WhatsApp com <grupo>.txt` e as fotos `IMG-AAAAMMDD-WA####.jpg`. O JSZip abre sem problema. O WhatsApp também manda campos de texto (título/assunto) junto |
+| O `_chat.txt` traz data, hora e nome dos anexos | ✅ Confirmada | Formato: `dd/mm/aaaa hh:mm - Nome: IMG-AAAAMMDD-WA####.jpg (arquivo anexado)` |
+| Todas as fotos encaminhadas recentemente vêm na exportação | ✅ Neste teste | 2 de 2. Repetir com um lote maior (cerca de 15 fotos) na Etapa 5 |
+| Fotos encaminhadas criam arquivo novo na galeria | Não testado | Deixou de ser necessário: o caminho 1A não depende disso |
+
+**Decisão da Etapa 1:** seguir com o **caminho 1A (Exportar conversa)** como fluxo principal. A contingência (Alternativa 3) não é necessária por enquanto.
 
 ## Fontes consultadas
 
