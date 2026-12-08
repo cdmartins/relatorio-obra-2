@@ -231,6 +231,7 @@ Segunda-feira
 ```
 
 - Uma mensagem é **cabeçalho** quando tem uma data no formato dd/mm/aa ou dd/mm/aaaa. O dia da semana é opcional, e o texto que sobra vira o **título**.
+- O título escrito é comparado com a lista fixa ignorando maiúsculas, acentos, hífens e barras: "RDO/RAD - Pintor 1" vira **RDO/RAD PINTOR 1**, e "rdo/rad mecanico 2" vira **RDO/RAD MECÂNICO 2**. Sem correspondência, fica como foi escrito.
 - As fotos enviadas **depois** do cabeçalho, **no mesmo dia do envio dele**, formam uma **seleção**, até o próximo cabeçalho. Mensagens de texto comuns no meio não interrompem a seleção.
 - O cabeçalho também vale se for escrito como **legenda** da primeira foto.
 - Fotos sem cabeçalho antes (ou enviadas em outro dia) vão para a seleção "Fotos sem título e data".
@@ -299,7 +300,7 @@ Permitir que o pai gere o relatório fotográfico A4 **sem sair do fluxo do What
 
 - **RN01:** máximo de 18 fotos por relatório, sempre numa única página A4.
 - **RN02:** a ordem das fotos no PDF segue o horário de envio (do mais antigo para o mais novo).
-- **RN03:** títulos padrão "RDO/RAD MECÂNICO" e "RDO/RAD", editáveis por aparelho.
+- **RN03:** lista fixa de títulos: RDO/RAD PINTOR, RDO/RAD PINTOR 1, RDO/RAD PINTOR 2, RDO/RAD PINTOR 3, RDO/RAD MECÂNICO, RDO/RAD MECÂNICO 1 e RDO/RAD MECÂNICO 2. Ao atualizar o app, ela substitui listas antigas salvas nos celulares (controle por `VERSAO_TITULOS`). Continua editável no aparelho.
 - **RN04:** a data padrão é a de hoje, e o dia da semana é sempre calculado a partir da data escolhida.
 - **RN05:** um lote é um conjunto de fotos com no máximo 10 minutos entre fotos vizinhas.
 - **RN06:** "lote novo" é o enviado depois do último anexo usado num PDF gerado neste aparelho.

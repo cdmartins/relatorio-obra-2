@@ -332,7 +332,8 @@ select,input[type=date],input[type=text]{width:100%;min-height:56px;font-size:19
 {
 const MAX = 18;
 const DIAS = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
-const PADRAO = ['RDO/RAD MECÂNICO','RDO/RAD'];
+const PADRAO = ['RDO/RAD PINTOR','RDO/RAD PINTOR 1','RDO/RAD PINTOR 2','RDO/RAD PINTOR 3','RDO/RAD MECÂNICO','RDO/RAD MECÂNICO 1','RDO/RAD MECÂNICO 2'];
+const VERSAO_TITULOS = 2;   // ao mudar a lista fixa, aumente este número para substituir a lista salva nos celulares
 const PW = 595.28, PH = 841.89, MARG = 18, GAP = 4, TOPO = 44, TFONT = 14;
 const LOTE_MIN = 10;               // fotos com mais de 10 min de diferença viram outro lote
 const CAIXA_FOTOS = 'relatorio2-fotos';
@@ -526,7 +527,16 @@ $('revOk').onclick = () => {
 
 /* ---------- Títulos ---------- */
 let titulos = store.get('titulos', PADRAO);
-if(!Array.isArray(titulos) || !titulos.length) titulos = PADRAO.slice();
+if(!Array.isArray(titulos) || !titulos.length || store.get('titulosVersao', 0) !== VERSAO_TITULOS){
+  titulos = PADRAO.slice(); store.set('titulos', titulos); store.set('titulosVersao', VERSAO_TITULOS);
+}
+// "RDO/RAD - Pintor 1" (como o pai escreve) vira "RDO/RAD PINTOR 1" (como está na lista). Sem par na lista, fica como escrito.
+const chaveTitulo = t => semAcento(t).replace(/[\s\-–_.\/]+/g, ' ').trim();
+function tituloPadrao(t){
+  if(!t) return t;
+  const k = chaveTitulo(t);
+  return titulos.find(x => chaveTitulo(x) === k) || PADRAO.find(x => chaveTitulo(x) === k) || t;
+}
 // Título vindo do cabeçalho da conversa (ex.: "RDO/RAD - Pintor 1"): entra na lista só enquanto durar o relatório.
 let tituloExtra = null;
 function renderTitulos(){
@@ -822,7 +832,7 @@ function lerCabecalho(texto){
   let resto = texto.replace(md[0].replace(/^[^\d]/, ''), ' ');
   if(mdia) resto = resto.replace(mdia[0], ' ');
   const titulo = resto.split(/\r?\n/).map(s => s.replace(/^[\s\-–,;:.]+|[\s\-–,;:.]+$/g, '').replace(/\s+/g, ' ')).filter(Boolean).join(' ');
-  return {titulo, data, diaEscrito: mdia ? mdia[0] : ''};
+  return {titulo: tituloPadrao(titulo), data, diaEscrito: mdia ? mdia[0] : ''};
 }
 const mesmoDia = (a, b) => { const x = new Date(a), y = new Date(b); return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate(); };
 function montarSelecoes(mensagens, fotosPorNome){
