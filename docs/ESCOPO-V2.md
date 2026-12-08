@@ -220,6 +220,24 @@ Na tela inicial, **"Escolher fotos do celular"** abre o seletor do sistema. A te
 
 Componente Android complementar (Alternativa 3): tela nativa "Fotos do WhatsApp de hoje", lida do MediaStore e entregue à PWA. Só será planejado em detalhe se necessário.
 
+### C.4 Seleções por cabeçalho (regra definida em 07/12/2026)
+
+Para cada relatório, o pai escreve no grupo exclusivo uma mensagem de cabeçalho e, logo depois, encaminha as fotos:
+
+```
+RDO/RAD - Pintor 1
+Segunda-feira
+07/12/26
+```
+
+- Uma mensagem é **cabeçalho** quando tem uma data no formato dd/mm/aa ou dd/mm/aaaa. O dia da semana é opcional, e o texto que sobra vira o **título**.
+- As fotos enviadas **depois** do cabeçalho, **no mesmo dia do envio dele**, formam uma **seleção**, até o próximo cabeçalho. Mensagens de texto comuns no meio não interrompem a seleção.
+- O cabeçalho também vale se for escrito como **legenda** da primeira foto.
+- Fotos sem cabeçalho antes (ou enviadas em outro dia) vão para a seleção "Fotos sem título e data".
+- Ao escolher uma seleção, o app preenche o título e a data do cabeçalho. O dia da semana é sempre calculado pela data; se o dia escrito não bater, o app avisa no cartão.
+- A tela "Escolha o relatório" lista as seleções da mais nova para a mais antiga e marca "PDF já gerado ✓" nas que já viraram PDF neste aparelho. Depois de gerar, o botão "Escolher outro relatório" volta para a lista.
+- Seleção com mais de 18 fotos passa pela tela de revisão para escolher quais entram.
+
 ---
 
 ## D. Escopo funcional da versão 2.0
@@ -256,6 +274,7 @@ Permitir que o pai gere o relatório fotográfico A4 **sem sair do fluxo do What
 | RF14 | Tela de ajuda ilustrada: "Como exportar o grupo de relatórios" | Importante |
 | RF15 | Ignorar vídeos, áudios, figurinhas e documentos da exportação, informando a quantidade ignorada | Importante |
 | RF16 | Modo "Detalhes técnicos", oculto, para diagnosticar formatos de exportação | Desejável |
+| RF17 | Separar a conversa em seleções pelo cabeçalho (título, dia, data) e preencher título e data ao escolher uma seleção (seção C.4) | Essencial (implementado) |
 
 ### D.4 Requisitos não funcionais
 
@@ -282,6 +301,7 @@ Permitir que o pai gere o relatório fotográfico A4 **sem sair do fluxo do What
 - **RN06:** "lote novo" é o enviado depois do último anexo usado num PDF gerado neste aparelho.
 - **RN07:** fotos duplicadas (mesmo conteúdo) entram uma única vez.
 - **RN08:** o PDF gerado é descartado se título, data ou fotos mudarem antes de enviar.
+- **RN09:** uma seleção é o conjunto de fotos enviadas depois de um cabeçalho, no mesmo dia do envio dele, até o próximo cabeçalho (seção C.4).
 
 ### D.6 Fluxos principais
 

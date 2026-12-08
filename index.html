@@ -78,7 +78,7 @@ header p{margin:4px 0 0;font-size:16px}
   <div class="opcoes" role="radiogroup" aria-label="Origem das fotos">
     <button class="opcao" type="button" role="radio" aria-checked="true" data-op="whats">
       <span class="ic"><svg viewBox="0 0 32 32" fill="none" stroke="#1d1f23" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 25l1.6-4.6A10 10 0 1 1 11.6 24z"/><path d="M12 15.5l3 3 5.5-6"/></svg></span>
-      <span><b>Importar fotos do WhatsApp</b><span>Localize as fotos encaminhadas recentemente para o grupo de relatórios.</span></span>
+      <span><b>Importar fotos do WhatsApp</b><span>Use as fotos encaminhadas para o grupo de relatórios.</span></span>
       <span class="marca" aria-hidden="true"></span>
     </button>
     <button class="opcao" type="button" role="radio" aria-checked="false" data-op="outras">
@@ -92,10 +92,10 @@ header p{margin:4px 0 0;font-size:16px}
   <div class="ajuda" id="ajuda" hidden>
     <h3>Grupo "Fotos para Relatório de Obra"</h3>
     <ol>
-      <li>Crie no WhatsApp um grupo só seu com esse nome (ou use a conversa com você mesmo).</li>
-      <li>No grupo da obra, selecione as fotos importantes e toque em <b>Encaminhar</b>.</li>
-      <li>Escolha o grupo "Fotos para Relatório de Obra".</li>
-      <li>Abra este app, toque em <b>Importar fotos do WhatsApp</b> e marque esse lote.</li>
+      <li>Crie no WhatsApp um grupo só seu com esse nome.</li>
+      <li>Para cada relatório, escreva no grupo o título, o dia e a data (ex.: RDO/RAD - Pintor 1, Segunda-feira, 07/12/26).</li>
+      <li>Logo depois, encaminhe as fotos desse relatório do grupo da obra para esse grupo.</li>
+      <li>No grupo, toque em ⋮ → Mais → Exportar conversa → Incluir mídia → Relatório 2.</li>
     </ol>
   </div>
 </section>
@@ -109,13 +109,14 @@ header p{margin:4px 0 0;font-size:16px}
 <section class="tela" id="t-whats" hidden>
   <button class="link voltar" type="button" data-volta>← Voltar</button>
   <h2>Importar fotos do WhatsApp</h2>
-  <p class="sub">Na próxima tela, o celular mostra as suas fotos.</p>
+  <p class="sub">Tudo é feito no grupo "Fotos para Relatório de Obra".</p>
   <ol class="passos">
-    <li><span>Toque em <b>Álbuns</b> e abra <b>WhatsApp Images</b>.</span></li>
-    <li><span>As fotos mais novas ficam no começo. Marque as do lote que você encaminhou.</span></li>
-    <li><span>Toque em <b>Concluído</b> (ou <b>Selecionar</b>).</span></li>
+    <li><span>Escreva uma mensagem com o <b>título</b>, o <b>dia</b> e a <b>data</b>. Exemplo:<br><b>RDO/RAD - Pintor 1<br>Segunda-feira<br>07/12/26</b></span></li>
+    <li><span>Logo depois, <b>encaminhe as fotos</b> desse relatório para o grupo.</span></li>
+    <li><span>No grupo, toque em <b>⋮ → Mais → Exportar conversa → Incluir mídia</b>.</span></li>
+    <li><span>Escolha <b>Relatório 2</b>. Cada mensagem com título e data vira um relatório para você escolher.</span></li>
   </ol>
-  <button class="btn big" id="abrirWhats" type="button">Abrir fotos do WhatsApp</button>
+  <button class="btn" id="abrirWhats" type="button" style="width:100%">Prefiro escolher as fotos pela galeria</button>
   <p class="msg" id="whatsMsg"></p>
 </section>
 
@@ -157,6 +158,29 @@ details.tec td:last-child{white-space:nowrap}
     <div class="cnt" id="revCount" role="status"></div>
     <button class="btn go" id="revOk" type="button">Continuar</button>
   </div></div>
+</section>
+
+<!-- ===================== TELA: ESCOLHA O RELATÓRIO (seleções achadas na conversa) ===================== -->
+<style>
+.selCard{display:block;width:100%;text-align:left;background:var(--card);border:3px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;cursor:pointer}
+.selCard:hover,.selCard:focus-visible{border-color:var(--ink)}
+.selCard.feito{opacity:.72}
+.selFotos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.selFotos span{aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--line);position:relative}
+.selFotos img{width:100%;height:100%;object-fit:cover;display:block}
+.selFotos .mais{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:20px}
+.selCard b{display:block;font-size:21px;line-height:1.2}
+.selCard .quando{display:block;font-size:17px;color:var(--mute);margin-top:4px}
+.selCard .tag{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;font-size:14px;font-weight:700}
+.tag.ok{background:var(--ok);color:#fff}
+.tag.alerta{background:var(--acc);color:var(--accInk)}
+.tag.neutra{background:var(--line);color:var(--ink)}
+</style>
+<section class="tela" id="t-selecoes" hidden>
+  <h2>Escolha o relatório</h2>
+  <p class="sub" id="selInfo"></p>
+  <div id="selLista"></div>
+  <button class="link" id="selDetalhes" type="button">Ver detalhes técnicos</button>
 </section>
 
 <!-- ===================== TELA DE DIAGNÓSTICO (Etapa 1: o que chegou do WhatsApp) ===================== -->
@@ -259,6 +283,7 @@ select,input[type=date],input[type=text]{width:100%;min-height:56px;font-size:19
         <p class="msg ok" id="nomePdf"></p>
         <button class="btn go" id="enviar" type="button" hidden>Enviar pelo WhatsApp</button>
         <button class="btn" id="baixar" type="button" style="width:100%;margin-top:10px">Salvar PDF no celular</button>
+        <button class="btn big" id="voltarSel" type="button" style="margin-top:10px" hidden>Escolher outro relatório</button>
       </div>
       <p class="msg" id="genMsg" role="status"></p>
     </div>
@@ -286,7 +311,7 @@ const store = {
 };
 
 /* ---------- Navegação entre telas (o botão Voltar do Android também funciona) ---------- */
-const TELAS = ['t-inicio','t-whats','t-revisar','t-relatorio','t-diag'];
+const TELAS = ['t-inicio','t-whats','t-revisar','t-relatorio','t-diag','t-selecoes'];
 function mostrar(id, empilhar = true){
   TELAS.forEach(t => $(t).hidden = t !== id);
   window.scrollTo(0, 0);
@@ -468,11 +493,14 @@ $('revOk').onclick = () => {
 /* ---------- Títulos ---------- */
 let titulos = store.get('titulos', PADRAO);
 if(!Array.isArray(titulos) || !titulos.length) titulos = PADRAO.slice();
+// Título vindo do cabeçalho da conversa (ex.: "RDO/RAD - Pintor 1"): entra na lista só enquanto durar o relatório.
+let tituloExtra = null;
 function renderTitulos(){
   const sel = $('titulo'), atual = sel.value || store.get('ultimoTitulo', titulos[0]);
+  const opcoes = titulos.concat(tituloExtra && !titulos.includes(tituloExtra) ? [tituloExtra] : []);
   sel.innerHTML = '';
-  titulos.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; sel.appendChild(o); });
-  sel.value = titulos.includes(atual) ? atual : titulos[0];
+  opcoes.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; sel.appendChild(o); });
+  sel.value = opcoes.includes(atual) ? atual : titulos[0];
   const ul = $('mgrList'); ul.innerHTML = '';
   titulos.forEach((t, i) => {
     const li = document.createElement('li');
@@ -563,6 +591,7 @@ function renderFotos(){
 }
 $('novoRel').onclick = () => {
   fotos.forEach(f => URL.revokeObjectURL(f.url)); fotos = []; candidatas = [];
+  limparSelecoes(); tituloExtra = null; renderTitulos();
   $('data').value = hojeISO(); atualizarDia(); renderFotos(); desenhar();
   history.replaceState({tela: 't-inicio'}, ''); mostrar('t-inicio', false);
 };
@@ -630,6 +659,8 @@ $('gerar').onclick = async () => {
     pdfAtual = {blob, nome, file: new File([blob], nome, {type: 'application/pdf'})};
     $('nomePdf').textContent = 'PDF pronto: ' + nome;
     $('enviar').hidden = !podeCompartilhar(pdfAtual.file);
+    $('voltarSel').hidden = !selecoes.length;
+    if(selAtual) marcarGerada(selAtual);
     $('pronto').hidden = false; btn.hidden = true;
   }catch(err){ aviso(msg, 'Não foi possível gerar o PDF. Tente de novo.'); }
   btn.disabled = !fotos.length; btn.textContent = 'Gerar PDF';
@@ -695,6 +726,123 @@ function lerConversa(texto){
   });
   return {linhas, anexos, horarios};
 }
+/* ---------- Seleções: cabeçalho escrito na conversa + fotos enviadas depois dele ---------- */
+// Cabeçalho que o pai escreve (uma mensagem só, em várias linhas):
+//   RDO/RAD - Pintor 1
+//   Segunda-feira
+//   07/12/26
+// Toda foto enviada DEPOIS dele, no MESMO DIA do envio do cabeçalho, entra na seleção, até o próximo cabeçalho.
+const RE_MSG = /^\[?(\d{1,2})\/(\d{1,2})\/(\d{2,4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\]?\s*(?:[-–]\s*)?(.*)$/;
+const RE_DATA_ESCRITA = /(?:^|[^\d\/])(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})(?![\d\/])/;
+const RE_DIA = /\b(domingo|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado)(?:\s*-?\s*feira)?\b/i;
+const semAcento = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function lerMensagens(texto){
+  const msgs = [];
+  limpar(texto).split(/\r?\n/).forEach(l => {
+    const m = l.match(RE_MSG);
+    if(m){
+      let [ , d, mo, a, h, mi, s, resto] = m; a = Number(a); if(a < 100) a += 2000;
+      const t = new Date(a, Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s || 0)).getTime();
+      const dp = resto.indexOf(': ');
+      // Sem "Nome: " é aviso do sistema ("Você criou este grupo"...)
+      msgs.push(dp > 0 ? {t, autor: resto.slice(0, dp), texto: resto.slice(dp + 2), sistema: false} : {t, autor: '', texto: resto, sistema: true});
+    } else if(msgs.length){
+      msgs[msgs.length - 1].texto += '\n' + l;   // continuação de mensagem com várias linhas
+    }
+  });
+  return msgs;
+}
+function lerCabecalho(texto){
+  if(RE_ARQ.test(texto) && /anexad|attached|<anexado/i.test(texto)) return null;
+  const md = texto.match(RE_DATA_ESCRITA);
+  if(!md) return null;
+  let [ , d, mo, a] = md; a = Number(a); if(a < 100) a += 2000;
+  const data = new Date(a, Number(mo) - 1, Number(d));
+  if(data.getDate() !== Number(d) || data.getMonth() !== Number(mo) - 1) return null;   // data impossível (31/02...)
+  const mdia = texto.match(RE_DIA);
+  let resto = texto.replace(md[0].replace(/^[^\d]/, ''), ' ');
+  if(mdia) resto = resto.replace(mdia[0], ' ');
+  const titulo = resto.split(/\r?\n/).map(s => s.replace(/^[\s\-–,;:.]+|[\s\-–,;:.]+$/g, '').replace(/\s+/g, ' ')).filter(Boolean).join(' ');
+  return {titulo, data, diaEscrito: mdia ? mdia[0] : ''};
+}
+const mesmoDia = (a, b) => { const x = new Date(a), y = new Date(b); return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate(); };
+function montarSelecoes(mensagens, fotosPorNome){
+  const lista = [], usadas = new Set();
+  let atual = null;
+  mensagens.slice().sort((a, b) => a.t - b.t).forEach(m => {
+    if(m.sistema) return;
+    const arq = m.texto.match(RE_ARQ);
+    const foto = arq && fotosPorNome.get(arq[1].toLowerCase());
+    if(foto){
+      if(usadas.has(foto)) return;
+      // Cabeçalho escrito como legenda da foto: abre a seleção antes de guardar a foto.
+      const legenda = m.texto.split(/\r?\n/).slice(1).join('\n');
+      const cabLeg = legenda.trim() ? lerCabecalho(legenda) : null;
+      if(cabLeg){ atual = {t: m.t, ...cabLeg, fotos: []}; lista.push(atual); }
+      if(atual && mesmoDia(m.t, atual.t)){ atual.fotos.push(foto); usadas.add(foto); }
+      return;
+    }
+    const cab = lerCabecalho(m.texto);
+    if(cab){ atual = {t: m.t, ...cab, fotos: []}; lista.push(atual); }
+  });
+  const sobras = [...fotosPorNome.values()].filter(f => !usadas.has(f)).sort((a, b) => a.lastModified - b.lastModified);
+  return {lista: lista.filter(s => s.fotos.length), sobras};
+}
+
+let selecoes = [], selAtual = null, selUrls = [];
+const chaveSel = s => [s.titulo || '-', s.data ? s.data.toDateString() : '-', s.fotos[0] ? s.fotos[0].name : '-'].join('|');
+function marcarGerada(s){
+  if(!s.titulo && !s.data) return;
+  const g = store.get('geradas', []); const k = chaveSel(s);
+  if(!g.includes(k)){ g.push(k); store.set('geradas', g.slice(-300)); }
+}
+const foiGerada = s => store.get('geradas', []).includes(chaveSel(s));
+function limparSelecoes(){ selUrls.forEach(u => URL.revokeObjectURL(u)); selUrls = []; selecoes = []; selAtual = null; }
+function renderSelecoes(){
+  const box = $('selLista'); box.innerHTML = '';
+  const comCab = selecoes.filter(s => s.data).length;
+  $('selInfo').textContent = comCab
+    ? 'Encontramos ' + comCab + (comCab === 1 ? ' relatório' : ' relatórios') + ' na conversa. Toque no que quer gerar.'
+    : 'Não achamos a mensagem com título e data antes das fotos. Toque abaixo para escolher as fotos.';
+  selecoes.forEach(s => {
+    const card = document.createElement('button'); card.type = 'button'; card.className = 'selCard';
+    const feito = s.data && foiGerada(s); if(feito) card.classList.add('feito');
+    const grade = document.createElement('div'); grade.className = 'selFotos';
+    s.fotos.slice(0, 4).forEach((f, i) => {
+      const sp = document.createElement('span'); const im = document.createElement('img');
+      const u = URL.createObjectURL(f); selUrls.push(u); im.src = u; im.alt = ''; sp.appendChild(im);
+      if(i === 3 && s.fotos.length > 4){ const mm = document.createElement('span'); mm.className = 'mais'; mm.textContent = '+' + (s.fotos.length - 3); sp.appendChild(mm); }
+      grade.appendChild(sp);
+    });
+    const tit = document.createElement('b'); tit.textContent = s.data ? (s.titulo || 'Sem título') : 'Fotos sem título e data';
+    const qd = document.createElement('span'); qd.className = 'quando';
+    qd.textContent = (s.data ? DIAS[s.data.getDay()] + ', ' + dataCurta(s.data) + ' · ' : '') + s.fotos.length + (s.fotos.length === 1 ? ' foto' : ' fotos');
+    card.append(grade, tit, qd);
+    const tags = [];
+    if(feito) tags.push(['ok', 'PDF já gerado ✓']);
+    if(s.fotos.length > MAX) tags.push(['alerta', 'Mais de ' + MAX + ' fotos: vai escolher quais']);
+    if(s.data && s.diaEscrito && semAcento(s.diaEscrito).slice(0, 3) !== semAcento(DIAS[s.data.getDay()]).slice(0, 3))
+      tags.push(['alerta', 'Escrito "' + s.diaEscrito + '", mas ' + dataCurta(s.data) + ' é ' + DIAS[s.data.getDay()]]);
+    if(!s.data) tags.push(['neutra', 'Vai escolher título e data']);
+    tags.forEach(([c, t]) => { const tg = document.createElement('span'); tg.className = 'tag ' + c; tg.textContent = t; card.appendChild(document.createElement('br')); card.appendChild(tg); });
+    card.onclick = () => abrirSelecao(s);
+    box.appendChild(card);
+  });
+}
+async function abrirSelecao(s){
+  selAtual = s;
+  fotos.forEach(f => URL.revokeObjectURL(f.url)); fotos = []; candidatas = [];
+  if(s.data){
+    tituloExtra = s.titulo || null; renderTitulos();
+    if(s.titulo) $('titulo').value = s.titulo;
+    $('data').value = s.data.getFullYear() + '-' + String(s.data.getMonth() + 1).padStart(2, '0') + '-' + String(s.data.getDate()).padStart(2, '0');
+  } else { tituloExtra = null; renderTitulos(); $('data').value = hojeISO(); }
+  atualizarDia(); renderFotos(); desenhar();
+  await receber(s.fotos.slice(), 'selecao');
+}
+$('voltarSel').onclick = () => { renderSelecoes(); mostrar('t-selecoes'); };
+$('selDetalhes').onclick = () => mostrar('t-diag');
+
 let diagFotos = [], diagResumo = '';
 const tam = n => n < 1024 ? n + ' bytes' : Math.round(n / 1024) + ' KB';
 async function diagnosticar(arquivos, textos){
@@ -755,7 +903,17 @@ async function diagnosticar(arquivos, textos){
     'Itens recebidos: ' + arquivos.length + ' | Fotos: ' + diagFotos.length + ' | Textos: ' + conversas.length + ' | Fotos com horário: ' + casadas,
     '', 'ARQUIVOS:', ...lista.map(i => '- ' + i.nome + ' | ' + i.tipo + ' | ' + i.kb),
     '', 'LINHAS COM FOTOS (últimas 15):', ...anexos.slice(-15), '', 'COMEÇO DO TEXTO:', comecos.join('\n\n').split('\n').slice(0, 12).join('\n')].join('\n');
-  mostrar('t-diag');
+
+  // Seleções: só o texto da conversa (arquivo .txt) conta; título/assunto que o WhatsApp manda junto são ignorados.
+  const mensagens = conversas.filter(c => !c.nome.startsWith('(')).flatMap(c => lerMensagens(c.texto));
+  const porNome = new Map(diagFotos.map(f => [f.name.toLowerCase(), f]));
+  const {lista: achadas, sobras} = montarSelecoes(mensagens, porNome);
+  limparSelecoes();
+  selecoes = achadas.sort((a, b) => b.t - a.t);
+  if(sobras.length) selecoes.push({titulo: '', data: null, diaEscrito: '', t: 0, fotos: sobras});
+  if(!selecoes.length){ mostrar('t-diag'); return; }
+  renderSelecoes();
+  mostrar('t-selecoes');
 }
 $('dgUsar').onclick = () => { if(diagFotos.length) receber(diagFotos, 'whats'); };
 $('dgCopiar').onclick = async () => {
