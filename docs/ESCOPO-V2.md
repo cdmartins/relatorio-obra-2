@@ -240,6 +240,8 @@ Mecânico 2                ← nova mensagem (abre outro relatório)
 - **Data:** se a mensagem tiver uma data (dd/mm/aa ou dd/mm/aaaa), vale ela. Senão, vale o dia em que a mensagem foi enviada. O dia da semana é sempre calculado pela data; se o dia escrito não bater, o cartão avisa.
 - Mensagem sem nenhuma foto depois dela não vira relatório. Fotos antes da primeira mensagem vão para o cartão "Fotos sem mensagem antes".
 - Como qualquer mensagem separa os grupos, o grupo exclusivo deve ter só as mensagens de título e as fotos.
+- **O que for mudado na tela do relatório fica guardado nele:** título, data e fotos removidas ou adicionadas passam a valer no cartão, no "Gerar todos" e ao abrir o relatório de novo. Dar título às "Fotos sem mensagem antes" faz esse grupo entrar no "Gerar todos".
+- Ao abrir um relatório com mais de 18 fotos, a tela de escolha já vem com as 18 primeiras enviadas marcadas.
 - A tela "Escolha o relatório" lista os relatórios do mais novo para o mais antigo e marca "PDF já gerado ✓". Depois de gerar, "Escolher outro relatório" volta para a lista; na tela do relatório há "← Voltar aos relatórios".
 - **Máximo de 18 fotos por relatório.** Com mais de 18, o cartão mostra "toque para escolher 18" e o relatório **não entra no "Gerar todos"** até o usuário escolher as 18, que ficam guardadas.
 - Depois de gerar: **Enviar pelo WhatsApp**, **Salvar PDF no celular** e **Imprimir**. Em lote: **Enviar todos**, **Salvar todos** e **Imprimir todos** (uma página A4 por relatório).

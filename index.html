@@ -408,7 +408,7 @@ async function receber(lista, modo){
     preMarcar(false); renderRevisao(falhas); return;
   }
   if(modo === 'whats' || fotos.length + novas.length > MAX){
-    candidatas = novas; preMarcar(true); renderRevisao(falhas); mostrar('t-revisar'); return;
+    candidatas = novas; preMarcar(true, modo); renderRevisao(falhas); mostrar('t-revisar'); return;
   }
   fotos = fotos.concat(novas);
   if(falhas) aviso($('fotoMsg'), falhas + ' arquivo(s) não puderam ser abertos.');
@@ -445,10 +445,12 @@ function agrupar(lista){
   return lotes;
 }
 // Marca de início: o lote mais recente (até 18). Se só houver um lote, marca tudo que couber.
-function preMarcar(novo){
+function preMarcar(novo, modo){
   if(!novo) return;
   candidatas.forEach(c => c.marcada = false);
   const vagas = MAX - fotos.length;
+  // Relatório vindo da conversa: todas as fotos são dele, então já marca as 18 primeiras enviadas.
+  if(modo === 'selecao'){ candidatas.slice().sort((a, b) => a.t - b.t).slice(0, Math.max(0, vagas)).forEach(c => c.marcada = true); return; }
   const lotes = agrupar(candidatas);
   let alvo = lotes[0] ? lotes[0].itens : [];
   if(lotes.length === 1) alvo = lotes[0].itens;
@@ -568,14 +570,22 @@ function addTitulo(){
 }
 $('addTit').onclick = addTitulo;
 $('novoTit').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addTitulo(); } });
-$('titulo').onchange = () => { store.set('ultimoTitulo', $('titulo').value); desenhar(); };
+$('titulo').onchange = () => {
+  store.set('ultimoTitulo', $('titulo').value);
+  if(selAtual){ selAtual.titulo = $('titulo').value; if(!selAtual.data) selAtual.data = lerData(); }   // guarda no relatório
+  desenhar();
+};
 
 /* ---------- Data ---------- */
 function hojeISO(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 function lerData(){ const v = $('data').value || hojeISO(); const [y,m,d] = v.split('-').map(Number); return new Date(y, m-1, d); }
 function dataCurta(dt){ return String(dt.getDate()).padStart(2,'0') + '/' + String(dt.getMonth()+1).padStart(2,'0') + '/' + String(dt.getFullYear()).slice(-2); }
 $('data').value = hojeISO();
-$('data').onchange = () => { if(!$('data').value) $('data').value = hojeISO(); atualizarDia(); desenhar(); };
+$('data').onchange = () => {
+  if(!$('data').value) $('data').value = hojeISO();
+  if(selAtual){ selAtual.data = lerData(); selAtual.diaEscrito = ''; }   // guarda no relatório (e some o aviso de dia trocado)
+  atualizarDia(); desenhar();
+};
 function atualizarDia(){ $('dia').textContent = DIAS[lerData().getDay()]; }
 function textoTitulo(){ const dt = lerData(); return $('titulo').value + ' - ' + dataCurta(dt) + ' - ' + DIAS[dt.getDay()]; }
 
@@ -635,6 +645,7 @@ function renderFotos(){
   $('gerar').disabled = !fotos.length;
   $('genMsg').textContent = '';
   $('voltarSelTopo').hidden = !selecoes.length;
+  if(selAtual && !abrindoSel) selAtual.escolhidas = fotos.map(f => f.file);
 }
 $('novoRel').onclick = () => {
   fotos.forEach(f => URL.revokeObjectURL(f.url)); fotos = []; candidatas = [];
@@ -892,20 +903,23 @@ function renderSelecoes(){
     const card = document.createElement('button'); card.type = 'button'; card.className = 'selCard';
     const feito = s.data && foiGerada(s); if(feito) card.classList.add('feito');
     const grade = document.createElement('div'); grade.className = 'selFotos';
-    s.fotos.slice(0, 4).forEach((f, i) => {
+    const atuais = s.escolhidas && s.escolhidas.length ? s.escolhidas : s.fotos;
+    atuais.slice(0, 4).forEach((f, i) => {
       const sp = document.createElement('span'); const im = document.createElement('img');
       const u = URL.createObjectURL(f); selUrls.push(u); im.src = u; im.alt = ''; sp.appendChild(im);
-      if(i === 3 && s.fotos.length > 4){ const mm = document.createElement('span'); mm.className = 'mais'; mm.textContent = '+' + (s.fotos.length - 3); sp.appendChild(mm); }
+      if(i === 3 && atuais.length > 4){ const mm = document.createElement('span'); mm.className = 'mais'; mm.textContent = '+' + (atuais.length - 3); sp.appendChild(mm); }
       grade.appendChild(sp);
     });
     const tit = document.createElement('b'); tit.textContent = s.data ? (s.titulo || 'Sem título') : 'Fotos sem mensagem antes';
     const qd = document.createElement('span'); qd.className = 'quando';
-    qd.textContent = (s.data ? DIAS[s.data.getDay()] + ', ' + dataCurta(s.data) + ' · ' : '') + s.fotos.length + (s.fotos.length === 1 ? ' foto' : ' fotos');
+    const nf = pendente(s) ? s.fotos.length : fotosDe(s).length;
+    qd.textContent = (s.data ? DIAS[s.data.getDay()] + ', ' + dataCurta(s.data) + ' · ' : '') + nf + (nf === 1 ? ' foto' : ' fotos');
     card.append(grade, tit, qd);
     const tags = [];
     if(feito) tags.push(['ok', 'PDF já gerado ✓']);
     if(pendente(s)) tags.push(['alerta', s.fotos.length + ' fotos: toque para escolher ' + MAX]);
-    else if(s.escolhidas) tags.push(['neutra', s.escolhidas.length + ' de ' + s.fotos.length + ' fotos escolhidas']);
+    else if(s.escolhidas && s.escolhidas.length !== s.fotos.length) tags.push(['neutra', s.escolhidas.length + ' de ' + s.fotos.length + ' fotos escolhidas']);
+    if(s.escolhidas && !s.escolhidas.length) tags.push(['alerta', 'Sem fotos: não entra no "Gerar todos"']);
     if(s.data && s.diaEscrito && semAcento(s.diaEscrito).slice(0, 3) !== semAcento(DIAS[s.data.getDay()]).slice(0, 3))
       tags.push(['alerta', 'Escrito "' + s.diaEscrito + '", mas ' + dataCurta(s.data) + ' é ' + DIAS[s.data.getDay()]]);
     if(!s.data) tags.push(['neutra', 'Vai escolher título e data']);
@@ -914,8 +928,9 @@ function renderSelecoes(){
     box.appendChild(card);
   });
 }
+let abrindoSel = false;
 async function abrirSelecao(s){
-  selAtual = s;
+  selAtual = s; abrindoSel = true;
   fotos.forEach(f => URL.revokeObjectURL(f.url)); fotos = []; candidatas = [];
   if(s.data){
     tituloExtra = s.titulo || null; renderTitulos();
@@ -923,7 +938,9 @@ async function abrirSelecao(s){
     $('data').value = s.data.getFullYear() + '-' + String(s.data.getMonth() + 1).padStart(2, '0') + '-' + String(s.data.getDate()).padStart(2, '0');
   } else { tituloExtra = null; renderTitulos(); $('data').value = hojeISO(); }
   atualizarDia(); renderFotos(); desenhar();
-  await receber((s.escolhidas || s.fotos).slice(), 'selecao');
+  try{ await receber((s.escolhidas || s.fotos).slice(), 'selecao'); }
+  finally{ abrindoSel = false; }
+  if(fotos.length) s.escolhidas = fotos.map(f => f.file);
 }
 $('voltarSel').onclick = () => { renderSelecoes(); mostrar('t-selecoes'); };
 $('voltarSelTopo').onclick = () => { renderSelecoes(); mostrar('t-selecoes'); };
@@ -934,7 +951,8 @@ $('selDetalhes').onclick = () => mostrar('t-diag');
 let pdfsTodos = [], todosGerando = false;
 // Regra: no máximo 18 fotos por relatório. Com mais, o relatório só entra depois de escolher as 18.
 const pendente = s => !!s.data && s.fotos.length > MAX && !s.escolhidas;
-const entraNoTodos = s => !!s.data && !pendente(s);
+const fotosDe = s => s.escolhidas || s.fotos;
+const entraNoTodos = s => !!s.data && !pendente(s) && fotosDe(s).length > 0;
 function textoDe(s){ return (s.titulo || titulos[0]) + ' - ' + dataCurta(s.data) + ' - ' + DIAS[s.data.getDay()]; }
 function resetTodos(){ pdfsTodos = []; $('todosPronto').hidden = true; $('todosLista').innerHTML = ''; $('todosMsg').textContent = ''; $('gerarTodos').hidden = false; }
 $('gerarTodos').onclick = async () => {
